@@ -16,6 +16,7 @@ export function renderPromoDiscount(gross, offer, formatPrice) {
 
 export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
   const promoForm = document.querySelector("#promo-form");
+  const applyButton = Array.from(promoForm.elements).find(control => control.type === "submit");
   const input = document.querySelector("#promo-input");
   const remove = document.querySelector("#promo-remove");
   const errorMessage = document.querySelector("#promo-error");
@@ -35,7 +36,7 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
     onChecking(true);
     remove.disabled = true;
     input.disabled = true;
-    promoForm.querySelector("button[type=submit]").disabled = true;
+    applyButton.disabled = true;
 
     try {
       const response = await fetch(config.supabaseUrl + "/rest/v1/rpc/gift_lookup_promo", {
@@ -54,7 +55,7 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
       onChecking(false);
       remove.disabled = false;
       input.disabled = false;
-      promoForm.querySelector("button[type=submit]").disabled = false;
+      applyButton.disabled = false;
     }
   }
   input.addEventListener("input", () => {

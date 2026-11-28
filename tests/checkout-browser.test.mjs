@@ -25,13 +25,16 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     '</script>';
   const testBody='<output id="checkout-test-result"></output><script>window.addEventListener("load",function(){setTimeout(async function(){try{'+
     'var button=document.getElementById("checkout-button");if(button.disabled)throw Error("disabled checkout");'+
-    'var el=id=>document.getElementById(id),apply=async code=>{el("promo-input").value=code;el("promo-form").requestSubmit();await new Promise(r=>setTimeout(r,15))};'+
+    'var el=id=>document.getElementById(id),apply=async code=>{el("promo-input").value=code;document.querySelector(".checkout-promo button[type=submit]").click();await new Promise(r=>setTimeout(r,15))};'+
+    'if(document.querySelector(".cart-page #promo-input")||!el("checkout-panel").hidden)throw Error("promo exposed in cart");'+
+    'button.click();if(el("checkout-panel").hidden||!document.querySelector(".cart-page").hidden||!el("promo-input").getClientRects().length)throw Error("checkout step");'+
+    'if(el("promo-input").form!==el("promo-form")||!el("checkout-form").contains(el("promo-input")))throw Error("promo form association");'+
     'await apply("invalid");if(el("promo-error").hidden)throw Error("missing error");'+
-    'await apply("код10");if(!el("promo-error").hidden||document.querySelector("[data-applied-promo]").textContent!=="КОД10"||!el("cart-page-total").textContent.includes("35,82"))throw Error("discount missing");'+
+    'await apply("код10");if(!el("promo-error").hidden||document.querySelector("[data-applied-promo]").textContent!=="КОД10"||!el("checkout-review-total").textContent.includes("35,82"))throw Error("discount missing");'+
     'if(el("promo-input").closest("details")||el("promo-remove").hidden||!document.querySelector("[data-promo-saving]").textContent.includes("−3,98"))throw Error("discount line or clear control missing");'+
-    'el("promo-remove").click();if(el("promo-input").value||!document.querySelector("[data-promo-discount]").hidden||!el("cart-page-total").textContent.includes("39,80"))throw Error("promo clearing failed");'+
+    'el("promo-remove").click();if(el("promo-input").value||!document.querySelector("[data-promo-discount]").hidden||!el("checkout-review-total").textContent.includes("39,80"))throw Error("promo clearing failed");'+
     'await apply("код10");'+
-    'button.click();if(document.getElementById("checkout-panel").hidden)throw Error("hidden form");'+
+    'el("checkout-back").click();if(!el("checkout-panel").hidden||document.querySelector(".cart-page").hidden||!el("cart-page-total").textContent.includes("39,80"))throw Error("back to cart");button.click();'+
     'var f=document.getElementById("checkout-form");var data={customer_name:"Тест Клиент",customer_phone:"0888777666",customer_email:"test@example.invalid",courier:"econt",delivery_type:"office"};'+
     'for(var key in data)f.elements[key].value=data[key];f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
     'f.elements.delivery_city.value="София";f.elements.delivery_city.dispatchEvent(new Event("input",{bubbles:true}));'+

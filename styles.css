@@ -754,8 +754,8 @@ html[data-campaign="everyday"] .hero-image{background-color:#d2c0ad}
 .cart-page[hidden],.checkout-panel[hidden],.checkout-success[hidden]{display:none!important}
 .checkout-panel{padding-bottom:105px;scroll-margin-top:20px}
 .checkout-heading{border-top:1px solid var(--line);padding:42px 0 28px}
-.checkout-heading h2,.checkout-success h2{font:500 clamp(37px,4.2vw,58px)/1.08 "Iowan Old Style","Baskerville",Georgia,serif;letter-spacing:-.035em;margin:13px 0 13px}
-.checkout-heading h2 em{color:var(--wine)}
+#checkout-title,.checkout-success h2{font:500 clamp(37px,4.2vw,58px)/1.08 "Iowan Old Style","Baskerville",Georgia,serif;letter-spacing:-.035em;margin:13px 0 13px}
+#checkout-title em{color:var(--wine)}
 .checkout-heading>p{max-width:600px;font-size:13px;line-height:1.8;color:var(--muted)}
 .checkout-form{display:grid;grid-template-columns:minmax(0,1fr) minmax(295px,.57fr);gap:45px;align-items:start}
 .checkout-fields{min-width:0}
@@ -792,7 +792,7 @@ html[data-campaign="everyday"] .hero-image{background-color:#d2c0ad}
 .checkout-success strong{color:var(--wine)}
 .checkout-success .button{margin-top:28px}
 @media(max-width:900px){.checkout-form{grid-template-columns:1fr;gap:23px}.checkout-summary{position:static}}
-@media(max-width:620px){.checkout-panel{padding-bottom:75px}.checkout-heading{padding-top:28px}.checkout-form-grid{grid-template-columns:1fr;gap:15px}.checkout-summary{padding:20px}.checkout-heading h2{font-size:38px}}
+@media(max-width:620px){.checkout-panel{padding-bottom:75px}.checkout-heading{padding-top:28px}.checkout-form-grid{grid-template-columns:1fr;gap:15px}.checkout-summary{padding:20px}#checkout-title{font-size:38px}}
 
 
 /* Checkout: courier offices picker — only loads third-party maps on click. */
@@ -977,3 +977,10 @@ html[data-campaign="new_year"] [data-season-content="new_year"]{display:contents
 .promo-preview { max-width: 32rem; margin: 2.5rem auto; }
 .promo-preview .brand-image { margin-bottom: 2rem; }
 .promo-preview h1 { font-size: 2rem; letter-spacing: -.035em; margin: 0 0 1rem; }
+
+.checkout-promo { margin: 0 0 30px; max-width: 32rem; }
+.checkout-promo label { margin-bottom: 9px; font-size: 13px; color: var(--forest); }
+.checkout-promo label span { font-weight: 400; color: var(--muted); }
+.checkout-promo .promo-field input { min-height: 46px; background: #fffdf9; font-size: 16px; }
+.checkout-promo .promo-field input:focus-visible { outline: 2px solid var(--forest); outline-offset: 1px; }
+.checkout-promo .button { padding-inline: 1rem; }

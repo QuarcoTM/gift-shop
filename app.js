@@ -1,4 +1,4 @@
-import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=lines";
+import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout";
 import { gallery, wireGallery, initOffer } from "./store-ui.js";
 import { config } from "./site-config.js";
 import { initSiteFeatures } from "./site-features.js?v=20261121-live";
@@ -392,8 +392,7 @@ function renderCart() {
   if (page !== "cart") return;
   const grid = $("#cart-page-items"), totalField = $("#cart-page-total");
   if (!grid || !totalField) return;
-  totalField.textContent = price(cartPayable());
-  renderPromoDiscount(cartSubtotal(), appliedPromo, price);
+  totalField.textContent = price(cartSubtotal());
   checkoutReview();
   checkoutAction();
   if (!data.cart.length) {
@@ -462,6 +461,7 @@ function checkoutReview() {
     return '<div class="checkout-review-line"><span>'+escapeHTML(entry.qty===1 ? product.name : product.name+" × "+entry.qty)+'</span><strong>'+
       escapeHTML(price(product.price_eur*entry.qty))+'</strong></div>';
   }).join("");
+  renderPromoDiscount(cartSubtotal(), appliedPromo, price);
   const total=$("#checkout-review-total");
   if (total) total.textContent=price(cartPayable());
 }
@@ -480,14 +480,22 @@ function setupCheckout() {
   if (page!=="cart") return;
   const start=$("#checkout-button"), form=$("#checkout-form"), panel=$("#checkout-panel");
   if (!start||!form||!panel) return;
+  const intro = $("#cart-intro") || $(".compact-intro");
   start.addEventListener("click",()=>{
     if (checkoutBusy || (checkoutEnabled && !data.cart.length)) return;
     checkoutReview(); checkoutError("");
+    $(".cart-page").hidden=true;
+    if (intro) intro.hidden=true;
     panel.hidden=false;
+    $("#checkout-title").focus({preventScroll:true});
     panel.scrollIntoView({block:"start",behavior:"smooth"});
   });
   $("#checkout-back")?.addEventListener("click",()=>{
+    if (checkoutBusy) return;
     panel.hidden=true;
+    $(".cart-page").hidden=false;
+    if (intro) intro.hidden=false;
+    start.focus({preventScroll:true});
     $(".cart-page")?.scrollIntoView({block:"start",behavior:"smooth"});
   });
   if ($("#promo-form")) setPromo = setupPromo({
@@ -602,7 +610,6 @@ function setupCheckout() {
       checkoutAction();
     }
   });
-  checkoutStatus();
 }
 
 function configureContact(value=config.contactEmail) {
@@ -785,4 +792,8 @@ initSiteFeatures({
     renderProduct();
   }
 });
-loadCatalog();
+Promise.all([loadCatalog(), checkoutStatus()]).then(() => {
+  if (page === "cart" && params.get("step") === "checkout") {
+    $("#checkout-button")?.click();
+  }
+});
