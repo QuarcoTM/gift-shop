@@ -980,7 +980,10 @@ html[data-campaign="new_year"] [data-season-content="new_year"]{display:contents
 
 .checkout-promo { margin: 0 0 30px; max-width: 32rem; }
 .checkout-promo label { margin-bottom: 9px; font-size: 13px; color: var(--forest); }
-.checkout-promo label span { font-weight: 400; color: var(--muted); }
 .checkout-promo .promo-field input { min-height: 46px; background: #fffdf9; font-size: 16px; }
 .checkout-promo .promo-field input:focus-visible { outline: 2px solid var(--forest); outline-offset: 1px; }
 .checkout-promo .button { padding-inline: 1rem; }
+
+.checkout-panel .required-caption::after { content: "\00a0*"; content: "\00a0*" / ""; }
+.checkout-panel .required-caption::after, .checkout-panel .required-note span { color: #b42318; font-weight: 700; }
+.checkout-heading .required-note { margin: .55rem 0 0; }

@@ -36,6 +36,11 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'await apply("код10");'+
     'el("checkout-back").click();if(!el("checkout-panel").hidden||document.querySelector(".cart-page").hidden||!el("cart-page-total").textContent.includes("39,80"))throw Error("back to cart");button.click();'+
     'var f=document.getElementById("checkout-form");var data={customer_name:"Тест Клиент",customer_phone:"0888777666",customer_email:"test@example.invalid",courier:"econt",delivery_type:"office"};'+
+    'var star=caption=>caption && getComputedStyle(caption,"::after").content.includes("*") && getComputedStyle(caption,"::after").color==="rgb(180, 35, 24)";'+
+    'if(!Array.from(f.elements).filter(field=>field.required).every(field=>star(field.labels[0].querySelector(".required-caption"))))throw Error("missing required mark");'+
+    'if(!star(el("checkout-office-picker-label"))||!el("checkout-office-tools").getClientRects().length)throw Error("office picker mark");'+
+    'f.elements.delivery_type.value="address";f.elements.delivery_type.dispatchEvent(new Event("change",{bubbles:true}));'+
+    'var addr=el("checkout-location-label");if(addr.hidden||!f.elements.delivery_location.required||!addr.textContent.includes("Точен адрес")||!star(addr.querySelector(".required-caption")))throw Error("address mark");'+
     'for(var key in data)f.elements[key].value=data[key];f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
     'f.elements.delivery_city.value="София";f.elements.delivery_city.dispatchEvent(new Event("input",{bubbles:true}));'+
     'document.getElementById("checkout-office-picker").click();'+
