@@ -957,3 +957,19 @@ html[data-campaign="new_year"] [data-season-content="new_year"]{display:contents
 .added-continue{display:block;border:0;background:transparent;color:var(--ink);cursor:pointer;font:inherit}
 .footer-order-link small{display:block;margin-top:4px;font-size:12px;line-height:1.45}
 @media(max-width:620px){.added-gift{inset:auto 0 0;width:100%;max-width:100%;padding:20px 20px max(12px,env(safe-area-inset-bottom));border-radius:16px 16px 0 0}}
+
+.cart-promo { margin-block: 1rem; }
+.cart-promo summary { cursor: pointer; width: fit-content; font-weight: 600; }
+.cart-promo form { margin-top: .7rem; }
+.cart-promo label { display: block; margin-bottom: .35rem; }
+.promo-controls { display: flex; gap: .45rem; }
+.promo-controls input { min-width: 0; width: 100%; font: inherit; padding: .55rem; border: 1px solid var(--line); border-radius: 4px; }
+.promo-controls .button { margin: 0; width: auto; min-height: 40px; padding: .5rem .8rem; }
+.cart-promo #promo-error { margin: .4rem 0 0; color: var(--wine); }
+.cart-promo #promo-remove { margin-top: .5rem; }
+.promo-code { display: inline-block; max-width: 100%; overflow-wrap: anywhere; font-weight: 600; font-size: .8rem; padding: .1rem .4rem; color: var(--wine); background: var(--paper); border: 1px solid var(--line); border-radius: 4px; vertical-align: middle; }
+.cart-summary-line > strong, .checkout-total > strong { white-space: nowrap; }
+
+.promo-preview { max-width: 32rem; margin: 2.5rem auto; }
+.promo-preview .brand-image { margin-bottom: 2rem; }
+.promo-preview h1 { font-size: 2rem; letter-spacing: -.035em; margin: 0 0 1rem; }

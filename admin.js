@@ -14,8 +14,8 @@ const date = (value) => value ? new Intl.DateTimeFormat("bg-BG", { day: "2-digit
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => escapes[c]);
 const statuses = { pending: "Нова", confirmed: "Потвърдена", preparing: "Подготовка", shipped: "Изпратена", delivered: "Доставена", cancelled: "Отказана" };
-const pages = { stock:"Компоненти", inquiries:"Запитвания", dashboard: "Общ преглед", products: "Продукти", categories: "Колекции", orders: "Поръчки", analytics: "Статистика", campaigns: "Празнична визия", branding: "Бранд материали", settings: "Настройки" };
-const state = { components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", busy: false };
+const pages = { promos:"Промокодове", stock:"Компоненти", inquiries:"Запитвания", dashboard: "Общ преглед", products: "Продукти", categories: "Колекции", orders: "Поръчки", analytics: "Статистика", campaigns: "Празнична визия", branding: "Бранд материали", settings: "Настройки" };
+const state = { promos:[], components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: new URLSearchParams(location.search).get("view")==="promos" ? "promos" : "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", busy: false };
 let toastTimer = null;
 
 function safeImage(url) {
@@ -146,10 +146,11 @@ async function loadAll() {
     "gift_daily_analytics?select=day,pageviews,unique_sessions&order=day.desc&limit=90",
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
-    "gift_components?select=*&order=name","gift_recipes?select=*","gift_inquiries?select=*&order=created_at.desc&limit=500"
+    "gift_components?select=*&order=name","gift_recipes?select=*","gift_inquiries?select=*&order=created_at.desc&limit=500",
+    "gift_promo_codes?select=id,code,percent_off,valid_until&order=code"
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries] = await Promise.all(requests.map((path) => rest(path)));
-  Object.assign(state,{components,recipes,inquiries,contactEmail:shopSettings?.[0]?.contact_email||""});
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos] = await Promise.all(requests.map((path) => rest(path)));
+  Object.assign(state,{components,recipes,inquiries,promos,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.categories = categories || [];
   state.products = products || [];
   state.images = images || [];
@@ -423,6 +424,33 @@ function analytics() {
   html += '<p class="analytics-disclaimer">Стойностите са от момента на включване на аналитиката, не са исторически данни. „Уникални сесии“ не означава точен брой отделни хора. Посетителите без съгласие не се броят; автоматичният трафик също може да повлияе.</p>';
   return html;
 }
+function promoView() {
+  const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Sofia"}).format(new Date());
+  const rows = state.promos.map(promo => {
+    const end = promo.valid_until?.split("-").reverse().join(".");
+    const expires = end ? (promo.valid_until < today ? "Изтекъл на " : "До ") + end : "Без срок";
+    return '<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.percent_off)+'%</td><td>'+esc(expires)+'</td>'+
+      '<td><button class="table-action" type="button" data-remove-promo="'+esc(promo.id)+'">Изтрий</button></td></tr>';
+  }).join("");
+  return heading("МАГАЗИН", "Промокодове", "Процентна отстъпка от стойността на продуктите.", primary("Нов код","new-promo")) +
+    '<p><a class="secondary-button" href="./promo-preview/" target="_blank" rel="noopener">Провери код с пробна сума</a></p>' +
+    (rows ? '<section class="panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>Код</th><th>Отстъпка</th><th>Валидност</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
+      : '<p>Все още няма създадени промокодове.</p>');
+}
+
+async function removePromo(id) {
+  const promo = state.promos.find(row => row.id === id);
+  if (state.busy || !promo || !window.confirm("Изтриване на промокод „"+promo.code+"“?")) return;
+  wait(true);
+  try {
+    await rest("gift_promo_codes?id=eq."+encodeURIComponent(id),"DELETE");
+    await loadAll();
+    render();
+    toast("Промокодът е изтрит.");
+  } catch (error) { toast(readableError(error)); }
+  finally { wait(false); }
+}
+
 function campaignsView() {
   const descriptions = {
     christmas:"Топла коледна атмосфера и празнична колекция.",
@@ -492,7 +520,7 @@ const stockPanel=createStockPanel({state,esc,money,formInput,dialog,dialogAction
 function render() {
   $("#breadcrumb-current").textContent = pages[state.view];
   document.querySelectorAll("[data-view].nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === state.view));
-  const content = {stock:stockPanel.stock,inquiries:stockPanel.inquiries, dashboard, products, categories, orders, analytics, campaigns: campaignsView, branding, settings }[state.view]();
+  const content = {promos:promoView, stock:stockPanel.stock,inquiries:stockPanel.inquiries, dashboard, products, categories, orders, analytics, campaigns: campaignsView, branding, settings }[state.view]();
   $("#workspace-content").innerHTML = content;
 }
 function closeMenu() {
@@ -700,7 +728,7 @@ function openOrder(id) {
     '</small></div><strong>' + esc(money(i.quantity*i.unit_price_eur)) + '</strong></div>').join("") :
     '<p>Липсват данни за артикулите.</p>') +
     '</section>' +
-    '<div class="order-totals"><div><span>Продукти (наложен платеж)</span><strong>' +
+    '<div class="order-totals"><div><span>Продукти (наложен платеж)' + (o.promo_code ? ' · '+esc(o.promo_code) : '') + '</span><strong>' +
     esc(money(o.subtotal_eur)) + '</strong></div>' +
     '<div><span>Доставка' + (o.shipping_quote_pending?" (неуточнена)":" (отделно при куриера)") +
     '</span><strong>' + (o.shipping_quote_pending?"Предстои":esc(money(o.shipping_eur))) + '</strong></div>' +
@@ -785,6 +813,15 @@ async function saveForm(form) {
   try {
     if(kind==="part"||kind==="recipe"){
       await stockPanel.save(kind,form,f);$("#editor-dialog").close();await loadAll();render();toast("Запазено.");return;
+    }
+    if(kind==="promo"){
+      const code = f.get("code").trim();
+      const percent = Number(f.get("percent_off"));
+      if (!code || code.length > 40) throw Error("Въведи код до 40 знака.");
+      if (!Number.isInteger(percent) || percent < 1 || percent > 100) throw Error("Въведи цяло число от 1 до 100.");
+      await rest("gift_promo_codes","POST",{code,percent_off:percent,valid_until:f.get("valid_until") || null});
+      $("#editor-dialog").close();
+      await loadAll(); render(); toast("Промокодът е създаден."); return;
     }
     if(kind==="contact"){
       const rows=await rest("gift_shop_settings?id=eq.main","PATCH",{contact_email:String(f.get("email")||"").trim()});
@@ -913,6 +950,11 @@ function handleClick(event) {
   if(button.dataset.recipe)return stockPanel.editRecipe(button.dataset.recipe);
   if(button.dataset.handleInquiry)return rest("gift_inquiries?id=eq."+button.dataset.handleInquiry,"PATCH",{handled:true}).then(reload).catch(e=>toast(readableError(e)));
   if(button.dataset.action==="edit-contact")return dialog("Публичен контакт","НАСТРОЙКИ",'<form data-kind="contact">'+formInput("Имейл за клиенти","email",state.contactEmail,"email")+dialogActions()+'</form>');
+  if (button.dataset.removePromo) return removePromo(button.dataset.removePromo);
+  if (button.dataset.action==="new-promo") return dialog("Нов промокод", "ПРОМОКОДОВЕ",
+    '<form data-kind="promo">'+formInput("Код","code","","text",true).replace('maxlength="180"','maxlength="40"')+
+    formInput("Отстъпка (%)","percent_off","","number",true).replace('min="0" step="any"','min="1" max="100" step="1"')+
+    formInput("Валиден до (по желание)","valid_until","","date")+dialogActions()+'</form>');
   if (button.dataset.view) return setView(button.dataset.view);
   if (button.dataset.editProduct) return openProduct(button.dataset.editProduct);
   if (button.dataset.editCategory) return openCategory(button.dataset.editCategory);

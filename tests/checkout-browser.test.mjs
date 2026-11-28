@@ -18,11 +18,16 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'if(u.includes("gift_product_images"))return response([]);'+
     'if(u.includes("/functions/v1/econt-offices"))return response({offices:[{id:"1234",name:"София Център",city:"София",address:"София, ул. Тест 123"},{id:"9022",name:"Варна Център",city:"Варна",address:"Варна, ул. Тест 7"}]});'+
     'if(u.includes("/functions/v1/speedy-offices"))return response({offices:[{id:"23",name:"КЮСТЕНДИЛ",address:"гр. Кюстендил [2500] ул. Христо Ботев No 51"},{id:"385",name:"КЮСТЕНДИЛ - ЦЕНТЪР",address:"гр. Кюстендил [2500] ул. Цар Симеон I No 23"}]});'+
+    'if(u.includes("gift_lookup_promo"))return response(JSON.parse(opts.body).p_code==="код10"?{code:"КОД10",percent_off:10}:null);'+
+    'if(u.includes("gift_submit_promo_order")){var p=JSON.parse(opts.body);if(p.p_promo_code!=="КОД10"||p.p_expected_percent!==10||p.p_expected_subtotal!==39.8)throw Error("incorrect promo payload");return{ok:false,json:async()=>({code:"P1001",message:"expired"})}};'+
     'if(u.includes("gift_submit_order"))return response({order_code:"ZU-TEST-OK",subtotal_eur:39.8,shipping_pending:true});'+
     'return response([])};'+
     '</script>';
   const testBody='<output id="checkout-test-result"></output><script>window.addEventListener("load",function(){setTimeout(async function(){try{'+
     'var button=document.getElementById("checkout-button");if(button.disabled)throw Error("disabled checkout");'+
+    'var el=id=>document.getElementById(id),apply=async code=>{el("promo-input").value=code;el("promo-form").requestSubmit();await new Promise(r=>setTimeout(r,15))};'+
+    'await apply("invalid");if(el("promo-error").hidden)throw Error("missing error");'+
+    'await apply("код10");if(!el("promo-error").hidden||document.querySelector("[data-applied-promo]").textContent!=="КОД10"||!el("cart-page-total").textContent.includes("35,82"))throw Error("discount missing");'+
     'button.click();if(document.getElementById("checkout-panel").hidden)throw Error("hidden form");'+
     'var f=document.getElementById("checkout-form");var data={customer_name:"Тест Клиент",customer_phone:"0888777666",customer_email:"test@example.invalid",courier:"econt",delivery_type:"office"};'+
     'for(var key in data)f.elements[key].value=data[key];f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
@@ -42,6 +47,8 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'opts[0].click();if(!f.elements.delivery_location.value.includes("Спиди офис 23"))throw Error("Speedy office not selected");'+
     'if(f.elements.delivery_city.value.toLocaleLowerCase("bg-BG")!=="кюстендил")throw Error("Speedy city not filled");'+
     'f.elements.shipping_ack.checked=true;f.elements.contact_ack.checked=true;'+
+    'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
+    'if(!el("checkout-success").hidden||!el("checkout-error").textContent.includes("Промокодът")||!el("checkout-review-total").textContent.includes("39,80"))throw Error("expired promo should require reconfirmation");'+
     'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
     'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");'+
     'document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:PASS";'+

@@ -1,3 +1,4 @@
+import { discountedAmount, setupPromo } from "./cart-promo.js";
 import { gallery, wireGallery, initOffer } from "./store-ui.js";
 import { config } from "./site-config.js";
 import { initSiteFeatures } from "./site-features.js?v=20261121-live";
@@ -391,11 +392,12 @@ function renderCart() {
   if (page !== "cart") return;
   const grid = $("#cart-page-items"), totalField = $("#cart-page-total");
   if (!grid || !totalField) return;
-  const total = data.cart.reduce((sum, entry) => {
-    const item = productById(entry.id);
-    return sum + (item ? item.price_eur * entry.qty : 0);
-  }, 0);
-  totalField.textContent = price(total);
+  totalField.textContent = price(cartPayable());
+  for (const badge of $$("[data-applied-promo]")) {
+    badge.textContent = appliedPromo?.code || "";
+    badge.hidden = !appliedPromo;
+  }
+  checkoutReview();
   checkoutAction();
   if (!data.cart.length) {
     grid.innerHTML = '<div class="catalog-empty"><span class="catalog-empty-mark" aria-hidden="true">♡</span><h2>Количката е празна.</h2><p>Избери подарък от колекциите.</p><a class="button button-dark" href="./products/">Виж подаръците <span aria-hidden="true"></span></a></div>';
@@ -423,17 +425,25 @@ function cartSubtotal() {
     return sum+(item ? item.price_eur*entry.qty : 0);
   },0)*100)/100;
 }
+const PROMO_KEY = "zausmivka_cart_promo_v1";
+let appliedPromo = null;
+let checkingPromo = false;
+
+function cartPayable() {
+  return discountedAmount(cartSubtotal(), appliedPromo?.percent_off);
+}
+let setPromo;
 function checkoutAction() {
   if (page !== "cart") return;
   const button = $("#checkout-button"), status = $("#checkout-status");
   if (!button || !status) return;
   const validCart = data.cart.length>0 && data.cart.every((entry)=>
     productById(entry.id)?.stock_quantity >= entry.qty && entry.qty>0);
-  button.disabled = checkoutBusy || (checkoutEnabled && !validCart);
+  button.disabled = checkingPromo || checkoutBusy || (checkoutEnabled && !validCart);
   button.textContent = checkoutEnabled ? "Продължи към поръчка" : "Преглед на формата";
   const submit=$("#checkout-submit");
   if (submit) {
-    submit.disabled = !checkoutEnabled || !validCart || checkoutBusy;
+    submit.disabled = checkingPromo || !checkoutEnabled || !validCart || checkoutBusy;
     if (!checkoutBusy) submit.textContent = checkoutEnabled ? "Изпрати заявката" : "Приемането на заявки не е активно";
   }
   if (!checkoutEnabled) status.textContent="Можеш да разгледаш формата. Реални заявки ще се приемат след финализиране на данните за търговеца и доставките.";
@@ -456,7 +466,7 @@ function checkoutReview() {
       escapeHTML(price(product.price_eur*entry.qty))+'</strong></div>';
   }).join("");
   const total=$("#checkout-review-total");
-  if (total) total.textContent=price(cartSubtotal());
+  if (total) total.textContent=price(cartPayable());
 }
 async function checkoutStatus() {
   if (page!=="cart") return;
@@ -483,10 +493,20 @@ function setupCheckout() {
     panel.hidden=true;
     $(".cart-page")?.scrollIntoView({block:"start",behavior:"smooth"});
   });
+  if ($("#promo-form")) setPromo = setupPromo({
+    savedCode: allowsStorage("necessary") && data.cart.length ? loadSaved(PROMO_KEY)[0] : null,
+    isBusy: () => checkoutBusy,
+    onChecking(value) { checkingPromo=value; checkoutAction(); },
+    onChange(offer) {
+      appliedPromo = offer;
+      save(PROMO_KEY, offer ? [offer.code] : []);
+      renderCart();
+    }
+  });
   initOfficePicker(form);
   form.addEventListener("submit",async(event)=>{
     event.preventDefault();
-    if (checkoutBusy || !checkoutEnabled) return;
+    if (checkingPromo || checkoutBusy || !checkoutEnabled) return;
     checkoutError("");
     // A hidden field catches basic form-filling bots without affecting normal users.
     if (String(form.elements.company_website?.value || "").trim()) {
@@ -523,8 +543,13 @@ function setupCheckout() {
       p_shipping_ack:formData.get("shipping_ack")==="on",
       p_expected_subtotal:cartSubtotal()
     };
+    if (appliedPromo) {
+      payload.p_promo_code = appliedPromo.code;
+      payload.p_expected_percent = appliedPromo.percent_off;
+    }
     try {
-      const response=await fetch(config.supabaseUrl.replace(/\/+$/,"")+"/rest/v1/rpc/gift_submit_order",{
+      const endpoint = appliedPromo ? "/rest/v1/rpc/gift_submit_promo_order" : "/rest/v1/rpc/gift_submit_order";
+      const response=await fetch(config.supabaseUrl.replace(/\/+$/,"")+endpoint,{
         method:"POST",
         headers:{apikey:config.supabasePublishableKey,"Content-Type":"application/json",Accept:"application/json"},
         body:JSON.stringify(payload),
@@ -532,6 +557,10 @@ function setupCheckout() {
       });
       const value=await response.json().catch(()=>null);
       if (!response.ok || !value?.order_code) {
+        if (value?.code === "P1001") {
+          setPromo(null, "Невалиден или изтекъл промокод.");
+          throw Error("Промокодът вече не е валиден. Провери новата сума и потвърди отново.");
+        }
         const message=String(value?.message||"Поръчката не беше записана. Опитай отново.");
         throw Error(message.slice(0,220));
       }
@@ -544,6 +573,8 @@ function setupCheckout() {
       if(manage)manage.hidden=false;
       const emailResult=$("#checkout-email-result");
       if(emailResult)emailResult.textContent="Проверяваме изпращането на имейла…";
+      appliedPromo=null;
+      save(PROMO_KEY,[]);
       data.cart=[];
       save(CART_KEY,[]);
       checkoutRequestKey=null;
