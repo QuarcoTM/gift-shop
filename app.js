@@ -1,4 +1,4 @@
-import { discountedAmount, setupPromo } from "./cart-promo.js";
+import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=lines";
 import { gallery, wireGallery, initOffer } from "./store-ui.js";
 import { config } from "./site-config.js";
 import { initSiteFeatures } from "./site-features.js?v=20261121-live";
@@ -393,10 +393,7 @@ function renderCart() {
   const grid = $("#cart-page-items"), totalField = $("#cart-page-total");
   if (!grid || !totalField) return;
   totalField.textContent = price(cartPayable());
-  for (const badge of $$("[data-applied-promo]")) {
-    badge.textContent = appliedPromo?.code || "";
-    badge.hidden = !appliedPromo;
-  }
+  renderPromoDiscount(cartSubtotal(), appliedPromo, price);
   checkoutReview();
   checkoutAction();
   if (!data.cart.length) {
@@ -407,8 +404,8 @@ function renderCart() {
     const item = productById(entry.id);
     if (!item) return "";
     return '<article class="cart-page-line"><a href="' + productLink(item.id) + '" class="cart-line-image">' + photo(productPhoto(item), item.name) + '</a>' +
-      '<div><a class="cart-line-name" href="' + productLink(item.id) + '">' + escapeHTML(item.name) + '</a>' +
-        '<span class="cart-line-price">' + escapeHTML(price(item.price_eur * entry.qty)) + '</span>' +
+      '<div><div class="cart-line-heading"><a class="cart-line-name" href="' + productLink(item.id) + '">' + escapeHTML(item.name) + '</a>' +
+        '<span class="cart-line-price">' + escapeHTML(price(item.price_eur * entry.qty)) + '</span></div>' +
         '<div class="cart-line-controls"><button class="qty-button" type="button" data-qty="-1" data-id="' + escapeHTML(item.id) + '" aria-label="Намали">−</button>' +
         '<span>' + entry.qty + '</span><button class="qty-button" type="button" data-qty="1" data-id="' + escapeHTML(item.id) + '" aria-label="Увеличи">+</button>' +
         '<button class="cart-remove" type="button" data-remove="' + escapeHTML(item.id) + '">Премахни</button></div></div></article>';
@@ -462,7 +459,7 @@ function checkoutReview() {
   target.innerHTML=data.cart.map((entry)=>{
     const product=productById(entry.id);
     if (!product) return "";
-    return '<div class="checkout-review-line"><span>'+escapeHTML(entry.qty+" × "+product.name)+'</span><strong>'+
+    return '<div class="checkout-review-line"><span>'+escapeHTML(entry.qty===1 ? product.name : product.name+" × "+entry.qty)+'</span><strong>'+
       escapeHTML(price(product.price_eur*entry.qty))+'</strong></div>';
   }).join("");
   const total=$("#checkout-review-total");

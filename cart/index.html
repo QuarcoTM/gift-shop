@@ -15,9 +15,9 @@
   <title>Количка | За усмивка.</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
-  <link rel="stylesheet" href="./styles.css?v=20261119-store&amp;r=promo" />
+  <link rel="stylesheet" href="./styles.css?v=20261119-store&amp;r=promo-lines" />
   <script src="./refresh.js"></script>
-  <script type="module" src="./app.js?v=20261119-store&amp;r=promo"></script>
+  <script type="module" src="./app.js?v=20261119-store&amp;r=promo-lines"></script>
 </head>
 <body data-page="cart">
   <a class="skip-link" href="#content">Към съдържанието</a>
@@ -48,16 +48,16 @@
   </header>
     <main id="content">
 
-<section class="inner-intro container compact-intro"><span class="eyebrow">Твоят избор</span><h1>Моята <em>количка.</em></h1><p>Всички избрани подаръци на едно място.</p></section><section class="cart-page container"><div id="cart-page-items" class="cart-page-items"></div><aside class="cart-page-summary"><h2>Обобщение</h2><details class="cart-promo" id="promo-entry">
-  <summary>Промокод</summary>
-  <form id="promo-form">
-    <label for="promo-input">Въведи код</label>
-    <div class="promo-controls"><input id="promo-input" type="text" maxlength="40" autocomplete="off" required /><button class="button button-outline" type="submit">Приложи</button></div>
-    <button id="promo-remove" class="text-link" type="button" hidden>Премахни кода</button>
-    <p id="promo-error" role="alert" hidden></p>
-  </form>
-</details>
-<div class="cart-summary-line" aria-live="polite"><span>Общо <small class="promo-code" data-applied-promo hidden></small></span><strong id="cart-page-total">0,00 €</strong></div><p id="checkout-status" role="status">Проверка на възможността за поръчка…</p><button id="checkout-button" class="button button-dark" type="button" disabled>Продължи към поръчка</button><a class="text-link" href="./products/">Към подаръците </a></aside></section>
+<section class="inner-intro container compact-intro"><span class="eyebrow">Твоят избор</span><h1>Моята <em>количка.</em></h1><p>Всички избрани подаръци на едно място.</p></section><section class="cart-page container"><div id="cart-page-items" class="cart-page-items"></div><div class="cart-finish"><form id="promo-form" class="cart-promo">
+  <label for="promo-input">Промокод</label>
+  <div class="promo-controls">
+    <div class="promo-field"><input id="promo-input" type="text" maxlength="40" autocomplete="off" required /><button id="promo-remove" type="button" aria-label="Изчисти промокода" hidden>×</button></div>
+    <button class="button button-outline" type="submit">Приложи</button>
+  </div>
+  <p id="promo-error" role="alert" hidden></p>
+</form>
+<div class="checkout-review-line promo-discount" data-promo-discount hidden><span>Промокод <b data-applied-promo></b></span><strong data-promo-saving></strong></div>
+<div class="cart-summary-line" aria-live="polite"><span>Общо</span><strong id="cart-page-total">0,00 €</strong></div><p id="checkout-status" role="status">Проверка на възможността за поръчка…</p><button id="checkout-button" class="button button-dark" type="button" disabled>Продължи към поръчка</button><a class="text-link" href="./products/">Към подаръците </a></div></section>
 <section id="checkout-panel" class="checkout-panel container" hidden aria-labelledby="checkout-title">
   <div class="checkout-heading"><span class="eyebrow">ЗА УСМИВКА. / ЗАЯВКА</span><h2 id="checkout-title">Завърши <em>поръчката.</em></h2><p>Без регистрация. Плащане с наложен платеж след потвърждение на доставката.</p></div>
   <form id="checkout-form" class="checkout-form" novalidate>
@@ -109,7 +109,8 @@
     </div>
     <aside class="checkout-summary">
       <h3>Твоята заявка</h3><div id="checkout-review-lines"></div>
-      <div class="checkout-total" aria-live="polite"><span>Общо <small class="promo-code" data-applied-promo hidden></small></span><strong id="checkout-review-total">0,00 €</strong></div>
+      <div class="checkout-review-line promo-discount" data-promo-discount hidden><span>Промокод <b data-applied-promo></b></span><strong data-promo-saving></strong></div>
+      <div class="checkout-total" aria-live="polite"><span>Общо</span><strong id="checkout-review-total">0,00 €</strong></div>
       <p class="checkout-shipping">Доставката не е изчислена и ще се заплати допълнително според тарифата на избрания куриер.</p>
       <p class="checkout-validation" id="checkout-error" role="alert" hidden></p>
       <button type="submit" id="checkout-submit" class="button button-dark">Изпрати заявката</button>

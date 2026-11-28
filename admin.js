@@ -147,7 +147,7 @@ async function loadAll() {
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
     "gift_components?select=*&order=name","gift_recipes?select=*","gift_inquiries?select=*&order=created_at.desc&limit=500",
-    "gift_promo_codes?select=id,code,percent_off,valid_until&order=code"
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code"
   ];
   const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos] = await Promise.all(requests.map((path) => rest(path)));
   Object.assign(state,{components,recipes,inquiries,promos,contactEmail:shopSettings?.[0]?.contact_email||""});
@@ -424,18 +424,53 @@ function analytics() {
   html += '<p class="analytics-disclaimer">Стойностите са от момента на включване на аналитиката, не са исторически данни. „Уникални сесии“ не означава точен брой отделни хора. Посетителите без съгласие не се броят; автоматичният трафик също може да повлияе.</p>';
   return html;
 }
+function promoToday() {
+  return new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Sofia"}).format(new Date());
+}
 function promoView() {
-  const today = new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Sofia"}).format(new Date());
-  const rows = state.promos.map(promo => {
+  const today = promoToday();
+  const activeRows = [], historyRows = [];
+  for (const promo of state.promos) {
+    const expired = promo.valid_until && promo.valid_until < today;
+    const active = promo.is_active && !expired;
     const end = promo.valid_until?.split("-").reverse().join(".");
-    const expires = end ? (promo.valid_until < today ? "Изтекъл на " : "До ") + end : "Без срок";
-    return '<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.percent_off)+'%</td><td>'+esc(expires)+'</td>'+
-      '<td><button class="table-action" type="button" data-remove-promo="'+esc(promo.id)+'">Изтрий</button></td></tr>';
-  }).join("");
+    const validity = end ? (expired ? "Изтекъл на " : "До ") + end : "Без срок";
+    const status = !promo.is_active ? "Деактивиран · "+validity : validity;
+    const rows = active ? activeRows : historyRows;
+    rows.push('<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.percent_off)+'%</td><td>'+esc(status)+'</td>'+
+      '<td><button class="table-action" type="button" data-promo-action="'+(active?'pause':'resume')+'" data-promo-id="'+esc(promo.id)+'">'+(active?'Деактивирай':'Активирай')+'</button> '+
+      '<button class="table-action" type="button" data-remove-promo="'+esc(promo.id)+'">Изтрий</button></td></tr>');
+  }
+  function section(label, rows) {
+    return '<section class="panel"><h2>'+label+'</h2>'+(rows.length
+      ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>Код</th><th>Отстъпка</th><th>Валидност</th><th>Действия</th></tr></thead><tbody>'+rows.join("")+'</tbody></table></div>'
+      : '<p>Няма кодове.</p>')+'</section>';
+  }
   return heading("МАГАЗИН", "Промокодове", "Процентна отстъпка от стойността на продуктите.", primary("Нов код","new-promo")) +
-    '<p><a class="secondary-button" href="./promo-preview/" target="_blank" rel="noopener">Провери код с пробна сума</a></p>' +
-    (rows ? '<section class="panel"><div class="table-scroll"><table class="data-table"><thead><tr><th>Код</th><th>Отстъпка</th><th>Валидност</th><th></th></tr></thead><tbody>'+rows+'</tbody></table></div></section>'
-      : '<p>Все още няма създадени промокодове.</p>');
+    '<p><a class="secondary-button" href="./promo-preview/" target="_blank" rel="noopener">Провери код с пробна сума</a></p>'+
+    section("Активни кодове", activeRows)+section("История", historyRows);
+}
+
+async function togglePromo(id, enable, validUntil) {
+  const promo = state.promos.find(row => row.id === id);
+  if (!promo || state.busy) return;
+  if (enable && promo.valid_until && promo.valid_until < promoToday() && validUntil === undefined) {
+    dialog("Активирай „"+promo.code+"“", "ПРОМОКОДОВЕ", '<form data-kind="resume-promo" data-id="'+esc(id)+'">'+
+      formInput("Нов срок (празно за безсрочен код)", "valid_until", "", "date").replace('type="date"','type="date" min="'+promoToday()+'"')+
+      dialogActions()+'</form>');
+    return;
+  }
+  wait(true);
+  try {
+    const change = {is_active:enable};
+    if (validUntil !== undefined) change.valid_until=validUntil || null;
+    const updated = await rest("gift_promo_codes?id=eq."+encodeURIComponent(id),"PATCH",change);
+    if (!updated?.length) throw Error("Кодът вече не е наличен.");
+    if (validUntil !== undefined) $("#editor-dialog").close();
+    await loadAll(); render();
+    toast(enable ? "Промокодът е активиран." : "Промокодът е деактивиран.");
+  } catch (error) { toast(readableError(error)); }
+  finally { wait(false); }
 }
 
 async function removePromo(id) {
@@ -807,6 +842,7 @@ async function copyOrderDelivery(id){
   catch{toast("Браузърът не позволи копиране.")}
 }
 async function saveForm(form) {
+  if (form.dataset.kind==="resume-promo") return togglePromo(form.dataset.id,true,form.elements.valid_until.value);
   if (state.busy) return;
   wait(true);
   const kind = form.dataset.kind, id = form.dataset.id, f = new FormData(form);
@@ -950,6 +986,7 @@ function handleClick(event) {
   if(button.dataset.recipe)return stockPanel.editRecipe(button.dataset.recipe);
   if(button.dataset.handleInquiry)return rest("gift_inquiries?id=eq."+button.dataset.handleInquiry,"PATCH",{handled:true}).then(reload).catch(e=>toast(readableError(e)));
   if(button.dataset.action==="edit-contact")return dialog("Публичен контакт","НАСТРОЙКИ",'<form data-kind="contact">'+formInput("Имейл за клиенти","email",state.contactEmail,"email")+dialogActions()+'</form>');
+  if (button.dataset.promoAction) return togglePromo(button.dataset.promoId,button.dataset.promoAction==="resume");
   if (button.dataset.removePromo) return removePromo(button.dataset.removePromo);
   if (button.dataset.action==="new-promo") return dialog("Нов промокод", "ПРОМОКОДОВЕ",
     '<form data-kind="promo">'+formInput("Код","code","","text",true).replace('maxlength="180"','maxlength="40"')+

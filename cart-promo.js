@@ -5,25 +5,35 @@ export function discountedAmount(gross, percent = 0) {
   return (cents - Math.round(cents * percent / 100)) / 100;
 }
 
+export function renderPromoDiscount(gross, offer, formatPrice) {
+  for (const row of document.querySelectorAll("[data-promo-discount]")) {
+    row.hidden = !offer;
+    row.querySelector("[data-applied-promo]").textContent = offer?.code || "";
+    row.querySelector("[data-promo-saving]").textContent = offer
+      ? "−" + formatPrice(gross - discountedAmount(gross, offer.percent_off)) : "";
+  }
+}
+
 export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
-  const entry = document.querySelector("#promo-entry");
   const promoForm = document.querySelector("#promo-form");
   const input = document.querySelector("#promo-input");
   const remove = document.querySelector("#promo-remove");
   const errorMessage = document.querySelector("#promo-error");
   let checkingPromo = false;
+  let active = null;
   function setPromo(offer, error = "") {
     input.value = offer?.code || input.value;
-    remove.hidden = !offer;
+    active = offer;
+    remove.hidden = !input.value;
     errorMessage.textContent = error;
     errorMessage.hidden = !error;
-    entry.open = Boolean(error);
     onChange(offer);
   }
   async function apply(code) {
     if (checkingPromo || isBusy()) return;
     checkingPromo = true;
     onChecking(true);
+    remove.disabled = true;
     input.disabled = true;
     promoForm.querySelector("button[type=submit]").disabled = true;
 
@@ -37,16 +47,21 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
       if (offer && typeof offer.code === "string" && Number.isInteger(offer.percent_off)) setPromo(offer);
       else setPromo(null, "Невалиден или изтекъл промокод.");
     } catch {
-      entry.open = true;
       errorMessage.textContent = "Не успяхме да проверим кода. Опитай отново.";
       errorMessage.hidden = false;
     } finally {
       checkingPromo = false;
       onChecking(false);
+      remove.disabled = false;
       input.disabled = false;
       promoForm.querySelector("button[type=submit]").disabled = false;
     }
   }
+  input.addEventListener("input", () => {
+    if (active) setPromo(null);
+    remove.hidden = !input.value;
+    errorMessage.hidden = true;
+  });
   promoForm.addEventListener("submit", event => {
     event.preventDefault();
     apply(input.value.trim());
@@ -55,6 +70,7 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
     if (checkingPromo || isBusy()) return;
     input.value = "";
     setPromo(null);
+    input.focus();
   });
   if (savedCode) {
     input.value = savedCode;

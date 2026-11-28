@@ -3,31 +3,31 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="robots" content="noindex,nofollow"><base href="../">
 <title>Проверка на промокод | За усмивка.</title>
-<link rel="stylesheet" href="./styles.css?v=20261119-store&amp;r=promo">
+<link rel="stylesheet" href="./styles.css?v=20261119-store&amp;r=promo-lines">
 </head><body>
 <main class="container promo-preview"><img class="brand-image" src="./assets/brand/za-usmivka-main.avif" alt="За усмивка.">
 <section class="cart-page-summary"><h1>Проверка на промокод</h1>
 <p>Пробна сума за продукти: 40,00 €. Въведи код, създаден в магазина.</p>
-<details class="cart-promo" id="promo-entry" open>
-  <summary>Промокод</summary>
-  <form id="promo-form">
-    <label for="promo-input">Въведи код</label>
-    <div class="promo-controls"><input id="promo-input" type="text" maxlength="40" autocomplete="off" required /><button class="button button-outline" type="submit">Приложи</button></div>
-    <button id="promo-remove" class="text-link" type="button" hidden>Премахни кода</button>
-    <p id="promo-error" role="alert" hidden></p>
-  </form>
-</details>
-<div class="cart-summary-line" aria-live="polite"><span>Общо <small class="promo-code" id="preview-code" hidden></small></span><strong id="preview-total">40,00 €</strong></div>
+<form id="promo-form" class="cart-promo">
+  <label for="promo-input">Промокод</label>
+  <div class="promo-controls">
+    <div class="promo-field"><input id="promo-input" type="text" maxlength="40" autocomplete="off" required /><button id="promo-remove" type="button" aria-label="Изчисти промокода" hidden>×</button></div>
+    <button class="button button-outline" type="submit">Приложи</button>
+  </div>
+  <p id="promo-error" role="alert" hidden></p>
+</form>
+<div class="checkout-review-line"><span>Коледен комплект</span><strong>24,00 €</strong></div>
+<div class="checkout-review-line"><span>Новогодишен комплект</span><strong>16,00 €</strong></div>
+<div class="checkout-review-line promo-discount" data-promo-discount hidden><span>Промокод <b data-applied-promo></b></span><strong data-promo-saving></strong></div>
+<div class="cart-summary-line" aria-live="polite"><span>Общо</span><strong id="preview-total">40,00 €</strong></div>
 </section></main>
 <script type="module">
-import {discountedAmount, setupPromo} from "./cart-promo.js";
+import {discountedAmount, renderPromoDiscount, setupPromo} from "./cart-promo.js?v=lines";
 const price = new Intl.NumberFormat("bg-BG", {style:"currency",currency:"EUR"});
 setupPromo({
   isBusy: () => false, onChecking() {},
   onChange(offer) {
-    const badge = document.getElementById("preview-code");
-    badge.textContent = offer?.code || "";
-    badge.hidden = !offer;
+    renderPromoDiscount(40, offer, price.format);
     document.getElementById("preview-total").textContent = price.format(discountedAmount(40, offer?.percent_off));
   }
 });

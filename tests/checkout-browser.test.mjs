@@ -28,6 +28,9 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'var el=id=>document.getElementById(id),apply=async code=>{el("promo-input").value=code;el("promo-form").requestSubmit();await new Promise(r=>setTimeout(r,15))};'+
     'await apply("invalid");if(el("promo-error").hidden)throw Error("missing error");'+
     'await apply("код10");if(!el("promo-error").hidden||document.querySelector("[data-applied-promo]").textContent!=="КОД10"||!el("cart-page-total").textContent.includes("35,82"))throw Error("discount missing");'+
+    'if(el("promo-input").closest("details")||el("promo-remove").hidden||!document.querySelector("[data-promo-saving]").textContent.includes("−3,98"))throw Error("discount line or clear control missing");'+
+    'el("promo-remove").click();if(el("promo-input").value||!document.querySelector("[data-promo-discount]").hidden||!el("cart-page-total").textContent.includes("39,80"))throw Error("promo clearing failed");'+
+    'await apply("код10");'+
     'button.click();if(document.getElementById("checkout-panel").hidden)throw Error("hidden form");'+
     'var f=document.getElementById("checkout-form");var data={customer_name:"Тест Клиент",customer_phone:"0888777666",customer_email:"test@example.invalid",courier:"econt",delivery_type:"office"};'+
     'for(var key in data)f.elements[key].value=data[key];f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
