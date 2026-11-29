@@ -987,3 +987,5 @@ html[data-campaign="new_year"] [data-season-content="new_year"]{display:contents
 .checkout-panel .required-caption::after { content: "\00a0*"; content: "\00a0*" / ""; }
 .checkout-panel .required-caption::after, .checkout-panel .required-note span { color: #b42318; font-weight: 700; }
 .checkout-heading .required-note { margin: .55rem 0 0; }
+
+.previous-price{font-size:.75em;font-weight:400;color:#746d66;display:inline-block;margin-right:.35em}.product-sku{font-size:.85rem;color:#746d66}.related-gifts{grid-column:1/-1;width:100%;margin-top:2rem}.related-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:1rem}@media(max-width:850px){.related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.related-grid{grid-template-columns:1fr}}

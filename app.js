@@ -215,6 +215,11 @@ function setupShare(wrapper,item) {
   };
   wrapper.querySelector(".product-page-buttons").append(button);
 }
+function displayPrice(item) {
+  const today=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Sofia"}).format(new Date());
+  const previous=Number(item.compare_at_price_eur);
+  return (previous>item.price_eur && item.promo_until>=today ? '<del class="previous-price">'+escapeHTML(price(previous))+'</del> ' : '')+escapeHTML(price(item.price_eur));
+}
 function productCard(item) {
   const liked = data.favorites.has(item.id);
   return '<article class="product-card">' +
@@ -226,7 +231,7 @@ function productCard(item) {
     '<div class="product-info">' +
       '<h3 class="product-title"><a href="' + productLink(item.id) + '">' + escapeHTML(item.name) + '</a></h3>' +
       (item.contents ? '<p class="gift-summary">'+escapeHTML(item.contents.split(/\n+/).join(" · "))+'</p>' : '') +
-      '<div class="product-row"><strong class="price">' + escapeHTML(price(item.price_eur)) + '</strong>' +
+      '<div class="product-row"><strong class="price">' + displayPrice(item) + '</strong>' +
       '<button class="product-cta" type="button" data-add="' + escapeHTML(item.id) + '"' + (item.stock_quantity > 0 ? "" : " disabled") + '>' +
         (item.stock_quantity > 0 ? "Добави +": "Изчерпан") + '</button></div></div></article>';
 }
@@ -378,7 +383,7 @@ function renderProduct() {
     '<div class="product-page-details"><span class="eyebrow">' + escapeHTML(groupInfo(item.group).label) + '</span>' +
       '<h1>' + escapeHTML(item.name) + '</h1><p class="product-page-description">' + escapeHTML(item.description || "Подаръчен комплект за специален повод.") + '</p>' +
       (item.contents ? '<h2 class="gift-contents-title">Какво има в кутията</h2><ul>'+item.contents.split(/\n+/).filter(Boolean).map(line=>'<li>'+escapeHTML(line)+'</li>').join("")+'</ul>':'')+
-      '<div class="product-page-price">' + escapeHTML(price(item.price_eur)) + '</div>' +
+      '<div class="product-page-price">' + displayPrice(item) + '</div>' + (item.sku ? '<p class="product-sku">Артикул: '+escapeHTML(item.sku)+'</p>':'') + (Number(item.compare_at_price_eur)>item.price_eur && item.promo_until>=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Sofia"}).format(new Date()) ? '<p class="product-sku">Намаление до '+escapeHTML(item.promo_until.split("-").reverse().join("."))+'</p>':'') +
       '<div class="product-page-buttons"><button type="button" class="button button-dark" data-add="' + escapeHTML(item.id) + '"' + (item.stock_quantity > 0 ? "" : " disabled") + '>' +
         (item.stock_quantity > 0 ? "Добави в количката" : "Временно изчерпан") + ' <span aria-hidden="true"></span></button>' +
         '<button type="button" class="detail-favorite' + (liked ? " is-liked" : "") + '" data-favorite="' + escapeHTML(item.id) + '">' +
@@ -387,6 +392,8 @@ function renderProduct() {
     '</div>';
   wireGallery(wrapper);
   setupShare(wrapper,item);
+  const related=data.products.filter(p=>p.id!==item.id&&p.stock_quantity>0).sort((a,b)=>Number(b.group===item.group)-Number(a.group===item.group)||Number(Boolean(b.featured_slot))-Number(Boolean(a.featured_slot))).slice(0,4);
+  if(related.length)wrapper.insertAdjacentHTML("beforeend",'<section class="related-gifts"><h2>Още подаръци за теб</h2><div class="related-grid">'+related.map(productCard).join("")+'</div></section>');
 }
 function renderCart() {
   if (page !== "cart") return;
@@ -715,7 +722,7 @@ async function loadCatalog() {
   try {
     const [categories, products, images, capacities, publication] = await Promise.all([
       catalogRows("gift_categories?select=id,name,slug,description&is_active=eq.true&order=sort_order.asc,id.asc",250),
-      catalogRows("gift_products?select=id,name,slug,description,price_eur,stock_quantity,category_id,is_published,contents,featured_slot,packed_photo&is_published=eq.true&order=created_at.desc,id.asc",100),
+      catalogRows("gift_products?select=id,name,slug,description,price_eur,stock_quantity,category_id,is_published,contents,featured_slot,packed_photo,sku,compare_at_price_eur,promo_until&is_published=eq.true&order=created_at.desc,id.asc",100),
       catalogRows("gift_product_images?select=id,product_id,image_url,alt_text,sort_order&order=sort_order.asc,id.asc",500),
       catalogRows("rpc/gift_store_capacity?order=product_id.asc",500),
       fetch(new URL("./store-publication.json",document.baseURI),{cache:"no-cache"}).then(r=>r.json()).catch(()=>({}))

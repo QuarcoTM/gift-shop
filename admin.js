@@ -147,10 +147,10 @@ async function loadAll() {
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
     "gift_components?select=*&order=name","gift_recipes?select=*","gift_inquiries?select=*&order=created_at.desc&limit=500",
-    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code"
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*", "gift_stock_movements?select=*&order=id.desc&limit=200"
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos] = await Promise.all(requests.map((path) => rest(path)));
-  Object.assign(state,{components,recipes,inquiries,promos,contactEmail:shopSettings?.[0]?.contact_email||""});
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements] = await Promise.all(requests.map((path) => rest(path)));
+  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.categories = categories || [];
   state.products = products || [];
   state.images = images || [];
@@ -256,7 +256,7 @@ function productRow(p) {
   const category = state.categories.find((c) => c.id === p.category_id);
   const published = p.is_published;
   return '<tr><td><div class="product-cell">' + imageThumb(p) + '<span><strong>' + esc(p.name) +
-    '</strong><small>' + esc(p.slug) + '</small></span></div></td><td>' + esc(category?.name || "Без колекция") +
+    '</strong><small>' + esc(p.sku || p.slug) + '</small></span></div></td><td>' + esc(category?.name || "Без колекция") +
     '</td><td><strong>' + esc(money(p.price_eur)) + '</strong></td><td>' +
     (p.stock_quantity === 0 ? badge("Изчерпан", "out") : esc(number(p.stock_quantity) + " бр.")) +
     '</td><td>' + badge(published ? "Публикуван" : "Чернова", published ? "" : "draft") +
@@ -265,7 +265,7 @@ function productRow(p) {
 }
 function productList() {
   const filtered = state.products.filter((p) => {
-    const text = [p.name, p.slug, state.categories.find((c) => c.id === p.category_id)?.name || ""].join(" ").toLocaleLowerCase("bg-BG");
+    const text = [p.name, p.slug, p.sku, state.categories.find((c) => c.id === p.category_id)?.name || ""].join(" ").toLocaleLowerCase("bg-BG");
     const query = state.search.toLocaleLowerCase("bg-BG").trim();
     return text.includes(query) && (state.productFilter === "all" || (state.productFilter === "published" ? p.is_published : !p.is_published));
   });
@@ -379,6 +379,11 @@ function orders() {
     '<button type="button" class="secondary-button order-refresh" data-action="refresh-orders">Обнови</button></div>' +
     '<section class="data-panel" id="orders-data-panel">' + orderList() + '</section>';
 }
+function salesReport() {
+  const month=localDay().slice(0,7); const rows=(state.salesDaily||[]).filter(r=>r.day.startsWith(month));
+  const sum=k=>rows.reduce((n,r)=>n+Number(r[k]||0),0); const unknown=sum("unknown_cost_orders");
+  return '<section class="panel"><h2>Продажби и финанси · '+esc(month)+'</h2><p>Доставени, невъзстановени поръчки; без доставка. Брутна разлика преди данъци и разходи.</p></section><div class="metric-grid">'+metric("Оборот",money(sum("revenue")),"Доставени поръчки","▦")+metric("Поръчки",number(sum("orders")),number(sum("units"))+" комплекта","▤")+metric("Известна себестойност",money(sum("known_cost")),"Само с пълен състав","◇")+metric("Брутна разлика",unknown?"Непълни данни":money(sum("known_margin")),unknown?number(unknown)+" поръчки без себестойност":"Преди други разходи","◉")+'</div><section class="panel"><h2>Дневни продажби</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Дата</th><th>Поръчки</th><th>Комплекти</th><th>Оборот</th><th>Брутна разлика</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(r.day)+'</td><td>'+number(r.orders)+'</td><td>'+number(r.units)+'</td><td>'+esc(money(r.revenue))+'</td><td>'+(Number(r.unknown_cost_orders)>0?"Непълни данни":esc(money(r.known_margin)))+'</td></tr>').join("")+'</tbody></table></div></section>';
+}
 function analytics() {
   const days = dailyDates(14);
   const rows = days.map(trafficFor);
@@ -422,7 +427,7 @@ function analytics() {
     ).join('') : blank("⌁","Все още няма посещения","Статистиката ще започне да се попълва след като посетителите дадат съгласие.")) +
     '</section></div>';
   html += '<p class="analytics-disclaimer">Стойностите са от момента на включване на аналитиката, не са исторически данни. „Уникални сесии“ не означава точен брой отделни хора. Посетителите без съгласие не се броят; автоматичният трафик също може да повлияе.</p>';
-  return html;
+  return salesReport()+html;
 }
 function promoToday() {
   return new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Sofia"}).format(new Date());
@@ -448,7 +453,7 @@ function promoView() {
   }
   return heading("МАГАЗИН", "Промокодове", "Процентна отстъпка от стойността на продуктите.", primary("Нов код","new-promo")) +
     '<p><a class="secondary-button" href="./promo-preview/" target="_blank" rel="noopener">Провери код с пробна сума</a></p>'+
-    section("Активни кодове", activeRows)+section("История", historyRows);
+    section("Активни кодове", activeRows)+section("История", historyRows)+'<section class="panel"><h2>Използване на промокодове</h2><p>Оборот и отстъпки само от доставени, невъзстановени поръчки.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Код</th><th>Заявки</th><th>Доставени</th><th>Оборот</th><th>Отстъпки</th></tr></thead><tbody>'+(state.promoStats||[]).map(r=>'<tr><td>'+esc(r.promo_code)+'</td><td>'+number(r.orders)+'</td><td>'+number(r.delivered)+'</td><td>'+esc(money(r.revenue))+'</td><td>'+esc(money(r.savings))+'</td></tr>').join("")+'</tbody></table></div></section>';
 }
 
 async function togglePromo(id, enable, validUntil) {
@@ -617,7 +622,7 @@ function openProduct(id = null) {
     '<div class="field"><label>Какво има в кутията<textarea name="contents" maxlength="2000" placeholder="Един артикул и брой на ред">'+esc(p?.contents||"")+'</textarea></label></div>'+
     '<div class="field"><label>Позиция на началната страница<select name="featured_slot"><option value="">Без позиция</option>'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(p?.featured_slot===n?'selected':'')+'>'+n+'</option>').join("")+'</select></label></div>'+
     '<div class="field"><label>Снимка „Как пристига подаръкът“<select name="packed_photo"><option value="">Без снимка</option>'+state.images.filter(im=>im.product_id===id).map((im,i)=>'<option value="'+esc(im.image_url)+'" '+(im.image_url===p?.packed_photo?'selected':'')+'>Снимка '+(i+1)+'</option>').join("")+'</select></label></div><div class="field-grid">'  +
-    formInput("Цена (€)", "price_eur", p?.price_eur ?? "", "number", true, "0.00") +
+    formInput("SKU (празно за автоматичен код)", "sku", p?.sku || "", "text") + formInput("Продажна цена (€)", "price_eur", p?.price_eur ?? "", "number", true, "0.00") + formInput("Предишна цена (€) — най-ниската приложена през предходните 30 дни", "compare_at_price_eur", p?.compare_at_price_eur ?? "", "number") + formInput("Край на намалението", "promo_until", p?.promo_until ?? "", "date") +
     formInput("Бройки за продажба (до наличните компоненти)", "stock_quantity", p?.stock_quantity ?? 0, "number", true, "0") + '</div>' +
     '<label class="switch-row"><span><strong>Публикуван продукт</strong><small>' +
     (p && state.images.some((image) => image.product_id === p.id) ? "Видим за посетителите, когато е включено" : "Добави снимка, за да активираш публикуване") +
@@ -876,7 +881,12 @@ async function saveForm(form) {
       if (publish && (!selectedCategory.is_active || amount <= 0 || !state.images.some((im) => im.product_id === id))) {
         throw Error("За публикуване са нужни активна колекция, цена над 0 € и поне една снимка.");
       }
-      const payload = { name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
+      const previous = f.get("compare_at_price_eur") ? Number(f.get("compare_at_price_eur")) : null;
+      const promoUntil = f.get("promo_until") || null;
+      if(previous !== null && (!Number.isFinite(previous) || previous <= amount || !promoUntil || promoUntil < promoToday())) throw Error("Предишната цена трябва да е по-висока, с валиден краен срок.");
+      const sku=String(f.get("sku")||"").trim();
+      if(sku && !/^[A-Za-z0-9_-]{1,48}$/.test(sku)) throw Error("SKU: до 48 латински букви, цифри, тире или долна черта.");
+      const payload = { ...(sku?{sku}:{}),compare_at_price_eur:previous,promo_until:previous===null?null:promoUntil, name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
         price_eur: amount, contents:String(f.get("contents")||"").trim(), featured_slot:Number(f.get("featured_slot"))||null, packed_photo:f.get("packed_photo")||null, is_published: publish,
         ...(!id || state.products.find(p=>p.id===id)?.stock_quantity!==stock ? {stock_quantity:stock}:{}) };
       const result = await rest("gift_products" + (id ? "?id=eq." + encodeURIComponent(id) : ""), id ? "PATCH" : "POST", payload);

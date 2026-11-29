@@ -54,5 +54,8 @@ async function publish(){
   }
   for(const entry of await readdir("p"))if(uuid.test(entry)&&!ids.includes(entry))await rm("p/"+entry,{recursive:true});
   await writeFile("store-publication.json",JSON.stringify({campaign:key,ids})+"\n");
+  const urls=["","collections/","products/","about/","bulk/","contact/","privacy/","cookies/","terms/","delivery/",...products.map(p=>"p/"+p.id+"/")];
+  await writeFile("sitemap.xml",'<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">'+urls.map(path=>"<url><loc>"+escape(new URL(path,origin).href)+"</loc></url>").join("")+"</urlset>\n");
+  await writeFile("robots.txt","User-agent: *\nDisallow: "+new URL("admin/",origin).pathname+"\nDisallow: "+new URL("cart/",origin).pathname+"\nDisallow: "+new URL("order/",origin).pathname+"\nSitemap: "+new URL("sitemap.xml",origin).href+"\n");
 }
 if(process.argv[1] && import.meta.url===pathToFileURL(process.argv[1]).href)await publish();

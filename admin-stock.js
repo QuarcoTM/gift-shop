@@ -7,11 +7,11 @@ export function createStockPanel({state,esc,money,formInput,dialog,dialogActions
       const lines=recipe(p);
       const capacity=lines.length?Math.min(...lines.map(r=>Math.floor(part(r.component_id).units/r.units))):null;
       const cost=lines.reduce((n,r)=>n+part(r.component_id).unit_cost*r.units,0);
-      return '<tr><td>'+esc(p.name)+'</td><td>'+(lines.length?esc(money(cost)):'—')+'</td><td>'+(capacity??'—')+'</td><td>'+Math.min(capacity??Infinity,p.stock_quantity)+'</td><td><button class="table-action" data-recipe="'+esc(p.id)+'">Състав</button></td></tr>';
+      return '<tr><td>'+esc(p.name)+'</td><td>'+(lines.length?esc(money(cost)):'—')+'</td><td>'+(lines.length?esc(money(p.price_eur-cost)):'—')+'</td><td>'+(capacity??'—')+'</td><td>'+Math.min(capacity??Infinity,p.stock_quantity)+'</td><td><button class="table-action" data-recipe="'+esc(p.id)+'">Състав</button></td></tr>';
     }).join("");
     return heading("СКЛАД","Компоненти и комплекти","Включи в себестойността и опаковъчните материали.",'<button class="primary-button" data-action="new-part">Нов компонент</button>')+
       '<section class="panel"><h2>Компоненти</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Име</th><th>Бройки</th><th>Цена за брой</th><th></th></tr></thead><tbody>'+components+'</tbody></table></div></section>'+
-      '<section class="panel"><h2>Комплекти</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Комплект</th><th>Себестойност</th><th>Могат да се сглобят</th><th>За продажба</th><th></th></tr></thead><tbody>'+sets+'</tbody></table></div></section>';
+      '<section class="panel"><h2>Комплекти</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Комплект</th><th>Себестойност</th><th>Брутна разлика за брой</th><th>Могат да се сглобят</th><th>За продажба</th><th></th></tr></thead><tbody>'+sets+'</tbody></table></div></section>'+'<section class="panel"><h2>История на складовите движения</h2><p>Последните 200 промени. Записват се автоматично; не могат да се редактират.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Дата и час</th><th>Артикул</th><th>Преди</th><th>След</th><th>Промяна</th><th>Цена преди / след</th></tr></thead><tbody>'+(state.stockMovements||[]).map(r=>'<tr><td>'+esc(new Date(r.created_at).toLocaleString("bg-BG"))+'</td><td>'+esc(r.entity_name)+'</td><td>'+r.old_units+'</td><td>'+r.new_units+'</td><td>'+(r.delta>0?"+":"")+r.delta+'</td><td>'+esc((r.old_cost==null?"—":money(r.old_cost))+" / "+(r.new_cost==null?"—":money(r.new_cost)))+'</td></tr>').join("")+'</tbody></table></div></section>';
   }
   function editPart(id) {
     const c=part(id);
