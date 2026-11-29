@@ -33,8 +33,8 @@ test("all pages have correct semantic structure and unique route", () => {
 });
 
 test("public links use extension-free routes and resolve to existing directory index pages", () => {
-  const routes = new Set(["./", "./collections/", "./products/", "./collection/", "./product/", "./about/", "./bulk/", "./contact/", "./cart/", "./cookies/", "./order/", "./privacy/"]);
-  for (const { name, content } of pages) {
+  const routes = new Set(["./", "./collections/", "./products/", "./collection/", "./product/", "./about/", "./bulk/", "./contact/", "./cart/", "./cookies/", "./order/", "./privacy/", "./terms/", "./delivery/"]);
+  for (const { name, content } of [...pages,...["terms","delivery","privacy"].map(route=>({name:route+"/index.html",content:read(route+"/index.html")}))]) {
     for (const match of content.matchAll(/<a\b[^>]*href="([^"]+)"/g)) {
       const href = match[1];
       if (href === "#content") continue;

@@ -11,7 +11,7 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
   <link rel="stylesheet" href="./admin.css?v=20261119-brand" />
-  <script type="module" src="./admin.js?v=20261119-store&amp;r=promo-lines&amp;biz=20261129"></script>
+  <script type="module" src="./admin.js?v=20261119-store&amp;r=promo-lines&amp;biz=20261129-2"></script>
 <meta name="referrer" content="no-referrer" />
 </head>
 <body>
@@ -41,6 +41,7 @@
         <button class="primary-button login-submit" type="submit" id="login-submit">Влез в управлението <span aria-hidden="true">→</span></button>
         <a class="return-link" href="./">← Към магазина</a>
       </form>
+      <form id="mfa-form" class="login-card" hidden><h2>Двуфакторна проверка</h2><p>Въведи шестцифрения код от приложението за удостоверяване.</p><label for="mfa-code">Код за сигурност</label><input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><p id="mfa-error" class="form-error" hidden role="alert"></p><button id="mfa-submit" type="submit" class="primary-button">Потвърди</button><button id="mfa-cancel" type="button" class="secondary-button">Назад към входа</button></form>
     </div>
   </main>
 

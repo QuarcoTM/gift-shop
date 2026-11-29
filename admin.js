@@ -111,12 +111,14 @@ function showLogin(error = "") {
   $("#boot-screen").hidden = true;
   $("#admin-root").hidden = true;
   $("#login-screen").hidden = false;
+  $("#login-form").hidden=false;$("#mfa-form").hidden=true;$("#mfa-code").value="";pendingMfa=null;
   $("#login-error").textContent = error;
   $("#login-error").hidden = !error;
 }
 function showWorkspace() {
   $("#boot-screen").hidden = true;
   $("#login-screen").hidden = true;
+  lastAdminActivity=Date.now();pendingMfa=null;$("#mfa-code").value="";$("#mfa-form").hidden=true;
   $("#admin-root").hidden = false;
   const email = state.session?.user?.email || "Администратор";
   $("#sidebar-email").textContent = email;
@@ -136,6 +138,56 @@ async function signOut(message = "") {
   showLogin(message);
   $("#login-password").value = "";
 }
+let pendingMfa=null;
+function verifiedTotp(){return (state.session?.user?.factors||[]).find(f=>f.status==="verified"&&f.factor_type==="totp");}
+function verifiedFactor(){return (state.session?.user?.factors||[]).find(f=>f.status==="verified");}
+function aal(){
+  try{const p=state.session.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,"="))).aal;}catch{return null;}
+}
+async function authRequest(path,method="GET",body){
+  const res=await fetch(base+"/auth/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+state.session.access_token,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
+  const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.msg||data.message||data.error_description||"Неуспешна проверка на сигурността.");return data;
+}
+async function loadUser(){
+  const user=await authRequest("user"); saveSession({...state.session,user});
+}
+async function verifyTotp(factorId,code){
+  if(!/^\d{6}$/.test(code))throw Error("Въведи шестцифрения код.");
+  const challenge=await authRequest("factors/"+encodeURIComponent(factorId)+"/challenge","POST",{});
+  const result=await authRequest("factors/"+encodeURIComponent(factorId)+"/verify","POST",{challenge_id:challenge.id,code});
+  if(!result.access_token||!result.refresh_token)throw Error("Не е получена потвърдена сесия.");
+  saveSession({access_token:result.access_token,refresh_token:result.refresh_token,user:result.user||state.session.user,expires_at:Date.now()+Number(result.expires_in||3600)*1000});
+  if(aal()!=="aal2")throw Error("Неуспешна двуфакторна проверка.");
+  await loadUser();
+}
+async function enterAdmin(){
+  await authorize();
+  await loadUser();
+  const factor=verifiedFactor();
+  if(factor&&aal()!=="aal2"){
+    if(factor.factor_type!=="totp")throw Error("За тази защита е необходим поддържан TOTP фактор.");
+    showLogin();pendingMfa=factor.id;$("#login-form").hidden=true;$("#mfa-form").hidden=false;$("#mfa-code").focus();return;
+  }
+  showWorkspace();await reload();
+}
+async function setupMfa(){
+  if(state.busy||verifiedTotp())return;
+  wait(true);
+  try{
+    await loadUser();
+    if(verifiedFactor())throw Error("Вече има активна двуфакторна защита.");
+    for(const factor of state.session.user.factors||[])if(factor.factor_type==="totp"&&factor.status==="unverified"&&factor.friendly_name==="Za usmivka admin")await authRequest("factors/"+encodeURIComponent(factor.id),"DELETE");
+    const result=await authRequest("factors","POST",{factor_type:"totp",friendly_name:"Za usmivka admin",issuer:"Za usmivka"});
+    if(!result.id||!result.totp?.secret)throw Error("Не е получен ключ за настройка.");
+    const qr=result.totp.qr_code?'<img alt="QR код за приложение за удостоверяване" width="180" height="180" src="data:image/svg+xml,'+encodeURIComponent(result.totp.qr_code)+'">':'';
+    dialog("Активирай двуфакторна защита","СИГУРНОСТ",'<form data-kind="setup-mfa" data-id="'+esc(result.id)+'"><p>Сканирай QR кода с приложение за удостоверяване или въведи ключа ръчно. Запази го на сигурно място.</p>'+qr+'<p><code>'+esc(result.totp.secret)+'</code></p><label>Шестцифрен код<input name="code" inputmode="numeric" autocomplete="one-time-code" pattern="[0-9]{6}" maxlength="6" required></label>'+dialogActions()+'</form>');
+  }catch(error){toast(readableError(error));}finally{wait(false)}
+}
+async function finishMfa(form){
+  if(state.busy)return;wait(true);
+  try{await verifyTotp(form.dataset.id,String(new FormData(form).get("code")||"").trim());$("#editor-dialog").close();$("#editor-dialog").querySelector("form")?.remove();await reload();toast("Двуфакторната защита е активирана.");}
+  catch(error){toast(readableError(error));}finally{wait(false)}
+}
 async function loadAll() {
   const requests = [
     "gift_categories?select=*&order=sort_order.asc,name.asc&limit=500",
@@ -147,10 +199,10 @@ async function loadAll() {
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
     "gift_components?select=*&order=name","gift_recipes?select=*","gift_inquiries?select=*&order=created_at.desc&limit=500",
-    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*", "gift_stock_movements?select=*&order=id.desc&limit=200"
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*"
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements] = await Promise.all(requests.map((path) => rest(path)));
-  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,contactEmail:shopSettings?.[0]?.contact_email||""});
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus] = await Promise.all(requests.map((path) => rest(path)));
+  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.categories = categories || [];
   state.products = products || [];
   state.images = images || [];
@@ -547,11 +599,16 @@ function branding() {
     '</div><p class="brand-asset-note">При поръчка на стикери изпрати PNG файла на печатницата и уточни желания диаметър и дали да има бял печат / подложка. Оригиналното изображение в сайта не се променя при избор на празнична визия.</p>';
 }
 
+function mailSummary() {
+  const rows=state.mailStatus||[];
+  const totals=k=>rows.reduce((n,r)=>n+Number(r[k]||0),0);
+  return '<article class="settings-card"><h3>Автоматични имейли</h3><p>До администратора при нова поръчка и до клиента при изпращане. Изискват настроена служебна поща.</p><p>Чакащи: '+number(totals("pending"))+' · Изпратени: '+number(totals("sent"))+' · Неуспешни: '+number(totals("failed"))+'</p></article>';
+}
 function settings() {
   const email = state.session?.user?.email || "—";
   return heading("ПРЕДПОЧИТАНИЯ", "Настройки", "Основна информация за управлението и сигурността на магазина.") +
     '<div class="settings-grid"><article class="settings-card"><h3>Публичен имейл</h3><p>'+esc(state.contactEmail||"Все още не е въведен.")+'</p><button class="secondary-button" data-action="edit-contact">Редактирай</button></article><article class="settings-card"><span class="overline">АДМИНИСТРАТОР</span><h3>Достъп до панела</h3><p>Вписан профил: <strong>' +
-    esc(email) + '</strong>. Достъпът се проверява в Supabase и се ограничава от правила на базата данни.</p></article>' +
+    esc(email) + '</strong>. Достъпът се проверява в Supabase. След активиране на двуфакторна защита тя е задължителна и на сървъра.</p><p>'+ (verifiedTotp() ? "Двуфакторната защита е активна." : '<button type="button" class="secondary-button" data-action="setup-mfa">Активирай 2FA</button>')+'</p></article>'+mailSummary()+ '<article class="settings-card"><h3>Куриерски интеграции</h3><p>Тегло и размери се въвеждат при продуктите. Автоматичните тарифи и товарителници изискват търговски акаунти и данни за подателя. Дотогава обработката остава ръчна.</p><p><a href="https://www.speedy.bg/bg/track-shipment" target="_blank" rel="noopener">Спиди</a> · <a href="https://ee.econt.com/" target="_blank" rel="noopener">Еконт</a></p></article>' +
     '<article class="settings-card"><span class="overline">КАТАЛОГ</span><h3>Снимки и продукти</h3><p>Снимките се съхраняват в отделно хранилище за магазина. Непубликуваните продукти не се виждат от посетителите.</p></article>' +
     '<article class="settings-card"><span class="overline">ПОРЪЧКИ</span><h3>Приемане на заявки</h3><p>Статус: <strong>' + (state.checkoutEnabled ? 'Активно' : 'Неактивно') + '</strong>. Сървърната проверка на цена и наличност, резервация на бройки и наложен платеж са изградени. Приемането остава изключено до публикуване на данните за търговеца и условията за доставка. Потвърждение по имейл се изпраща при настроена служебна поща.</p></article>' +
     '<article class="settings-card"><span class="overline">СИСТЕМА</span><h3>Supabase</h3><p>Данните за магазина се управляват в отделен проект. <a href="https://supabase.com/dashboard/project/ycsjfsoijafepgslzzlz" rel="noopener" target="_blank">Отвори техническото табло</a>.</p></article></div>';
@@ -622,7 +679,7 @@ function openProduct(id = null) {
     '<div class="field"><label>Какво има в кутията<textarea name="contents" maxlength="2000" placeholder="Един артикул и брой на ред">'+esc(p?.contents||"")+'</textarea></label></div>'+
     '<div class="field"><label>Позиция на началната страница<select name="featured_slot"><option value="">Без позиция</option>'+[1,2,3,4].map(n=>'<option value="'+n+'" '+(p?.featured_slot===n?'selected':'')+'>'+n+'</option>').join("")+'</select></label></div>'+
     '<div class="field"><label>Снимка „Как пристига подаръкът“<select name="packed_photo"><option value="">Без снимка</option>'+state.images.filter(im=>im.product_id===id).map((im,i)=>'<option value="'+esc(im.image_url)+'" '+(im.image_url===p?.packed_photo?'selected':'')+'>Снимка '+(i+1)+'</option>').join("")+'</select></label></div><div class="field-grid">'  +
-    formInput("SKU (празно за автоматичен код)", "sku", p?.sku || "", "text") + formInput("Продажна цена (€)", "price_eur", p?.price_eur ?? "", "number", true, "0.00") + formInput("Предишна цена (€) — най-ниската приложена през предходните 30 дни", "compare_at_price_eur", p?.compare_at_price_eur ?? "", "number") + formInput("Край на намалението", "promo_until", p?.promo_until ?? "", "date") +
+    formInput("SKU (празно за автоматичен код)", "sku", p?.sku || "", "text") + formInput("Продажна цена (€)", "price_eur", p?.price_eur ?? "", "number", true, "0.00") + formInput("Предишна цена (€) — най-ниската приложена през предходните 30 дни", "compare_at_price_eur", p?.compare_at_price_eur ?? "", "number") + formInput("Край на намалението (след него цената се връща на предишната)", "promo_until", p?.promo_until ?? "", "date") + formInput("Тегло с опаковка (kg)", "weight_kg", p?.weight_kg ?? "", "number") + formInput("Дължина с опаковка (cm)", "packed_length_cm", p?.packed_length_cm ?? "", "number") + formInput("Ширина с опаковка (cm)", "packed_width_cm", p?.packed_width_cm ?? "", "number") + formInput("Височина с опаковка (cm)", "packed_height_cm", p?.packed_height_cm ?? "", "number") +
     formInput("Бройки за продажба (до наличните компоненти)", "stock_quantity", p?.stock_quantity ?? 0, "number", true, "0") + '</div>' +
     '<label class="switch-row"><span><strong>Публикуван продукт</strong><small>' +
     (p && state.images.some((image) => image.product_id === p.id) ? "Видим за посетителите, когато е включено" : "Добави снимка, за да активираш публикуване") +
@@ -847,6 +904,7 @@ async function copyOrderDelivery(id){
   catch{toast("Браузърът не позволи копиране.")}
 }
 async function saveForm(form) {
+  if(form.dataset.kind==="setup-mfa")return finishMfa(form);
   if (form.dataset.kind==="resume-promo") return togglePromo(form.dataset.id,true,form.elements.valid_until.value);
   if (state.busy) return;
   wait(true);
@@ -886,7 +944,9 @@ async function saveForm(form) {
       if(previous !== null && (!Number.isFinite(previous) || previous <= amount || !promoUntil || promoUntil < promoToday())) throw Error("Предишната цена трябва да е по-висока, с валиден краен срок.");
       const sku=String(f.get("sku")||"").trim();
       if(sku && !/^[A-Za-z0-9_-]{1,48}$/.test(sku)) throw Error("SKU: до 48 латински букви, цифри, тире или долна черта.");
-      const payload = { ...(sku?{sku}:{}),compare_at_price_eur:previous,promo_until:previous===null?null:promoUntil, name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
+      const packageFields=Object.fromEntries(["weight_kg","packed_length_cm","packed_width_cm","packed_height_cm"].map(k=>[k,f.get(k)?Number(f.get(k)):null]));
+      if(Object.values(packageFields).some(v=>v!==null&&(!Number.isFinite(v)||v<=0)))throw Error("Размерите и теглото трябва да са положителни.");
+      const payload = { ...packageFields,...(sku?{sku}:{}),compare_at_price_eur:previous,promo_until:previous===null?null:promoUntil, name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
         price_eur: amount, contents:String(f.get("contents")||"").trim(), featured_slot:Number(f.get("featured_slot"))||null, packed_photo:f.get("packed_photo")||null, is_published: publish,
         ...(!id || state.products.find(p=>p.id===id)?.stock_quantity!==stock ? {stock_quantity:stock}:{}) };
       const result = await rest("gift_products" + (id ? "?id=eq." + encodeURIComponent(id) : ""), id ? "PATCH" : "POST", payload);
@@ -998,6 +1058,7 @@ function handleClick(event) {
   if(button.dataset.action==="edit-contact")return dialog("Публичен контакт","НАСТРОЙКИ",'<form data-kind="contact">'+formInput("Имейл за клиенти","email",state.contactEmail,"email")+dialogActions()+'</form>');
   if (button.dataset.promoAction) return togglePromo(button.dataset.promoId,button.dataset.promoAction==="resume");
   if (button.dataset.removePromo) return removePromo(button.dataset.removePromo);
+  if (button.dataset.action==="setup-mfa") return setupMfa();
   if (button.dataset.action==="new-promo") return dialog("Нов промокод", "ПРОМОКОДОВЕ",
     '<form data-kind="promo">'+formInput("Код","code","","text",true).replace('maxlength="180"','maxlength="40"')+
     formInput("Отстъпка (%)","percent_off","","number",true).replace('min="0" step="any"','min="1" max="100" step="1"')+
@@ -1023,9 +1084,7 @@ async function start() {
     if (!saved?.refresh_token) { showLogin(); return; }
     state.session = saved;
     await refresh();
-    await authorize();
-    showWorkspace();
-    await reload();
+    await enterAdmin();
   } catch (error) {
     clearSession();
     showLogin(readableError(error));
@@ -1039,14 +1098,19 @@ $("#login-form").addEventListener("submit", async (event) => {
   $("#login-error").hidden = true;
   try {
     await tokenRequest("password", { email: $("#login-email").value.trim(), password: $("#login-password").value });
-    await authorize();
-    showWorkspace();
-    await reload();
+    await enterAdmin();
   } catch (error) {
     clearSession();
     showLogin(readableError(error));
   } finally { submit.disabled = false; }
 });
+$("#mfa-form").addEventListener("submit",async event=>{
+  event.preventDefault();const button=$("#mfa-submit");button.disabled=true;$("#mfa-error").hidden=true;
+  try{await verifyTotp(pendingMfa,$("#mfa-code").value.trim());await enterAdmin();}
+  catch(error){$("#mfa-error").textContent=readableError(error);$("#mfa-error").hidden=false;}
+  finally{button.disabled=false;}
+});
+$("#mfa-cancel").addEventListener("click",()=>signOut());
 $("#logout-button").addEventListener("click", () => signOut());
 $("#mobile-menu-button").addEventListener("click", () => {
   const opened = !$("#sidebar").classList.contains("mobile-open");
@@ -1082,10 +1146,10 @@ document.addEventListener("input", (event) => {
     $("#products-data-panel").innerHTML = productList();
   }
 });
-start();
-
 // Lock the management workspace after 30 minutes without interaction.
 let lastAdminActivity=Date.now();
 for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener(name,()=>{lastAdminActivity=Date.now()},{passive:true});
 setInterval(()=>{if(state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}});
+
+start();
