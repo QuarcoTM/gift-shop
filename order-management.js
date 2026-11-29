@@ -37,7 +37,7 @@ function revealOrder(data){
   const courier=order.courier==="speedy"?"Спиди":order.courier==="econt"?"Еконт":"Куриер";
   $("#order-delivery").textContent="Доставка: "+courier+", "+(order.city||"")+" — "+(order.delivery_address||"");
   const waybill=$("#order-waybill");
-  if(waybill){waybill.hidden=!order.waybill_number;waybill.textContent=order.waybill_number ? "Товарителница: "+order.waybill_number : ""; if(order.waybill_number){const link=document.createElement("a");link.href=order.courier==="speedy"?"https://www.speedy.bg/bg/track-shipment":"https://www.econt.com/services/track-shipment";link.target="_blank";link.rel="noopener noreferrer";link.textContent=" · Проследи при куриера";waybill.append(link);}}
+  if(waybill){waybill.hidden=!order.waybill_number;waybill.textContent=order.waybill_number ? "Товарителница: "+order.waybill_number : ""; if(order.waybill_number){const link=document.createElement("a");link.href=order.courier==="speedy"?"https://www.speedy.bg/bg/track-shipment":"https://ee.econt.com/load_direct.php?target=EeActivityTraceParcell";link.target="_blank";link.rel="noopener noreferrer";link.textContent=" · Проследи при куриера";waybill.append(link);}}
   $("#order-cancel-box").hidden=!order.can_cancel;
   $("#order-withdraw-form").hidden=!order.can_withdraw;
   const done=$("#order-final-message");

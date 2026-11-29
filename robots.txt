@@ -1,0 +1,5 @@
+User-agent: *
+Disallow: /gift-shop/admin/
+Disallow: /gift-shop/cart/
+Disallow: /gift-shop/order/
+Sitemap: https://quarcotm.github.io/gift-shop/sitemap.xml

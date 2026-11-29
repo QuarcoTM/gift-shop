@@ -1,4 +1,4 @@
-import { createStockPanel } from "./admin-stock.js";
+import { createStockPanel } from "./admin-stock.js?v=20261129";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
 
@@ -1083,3 +1083,9 @@ document.addEventListener("input", (event) => {
   }
 });
 start();
+
+// Lock the management workspace after 30 minutes without interaction.
+let lastAdminActivity=Date.now();
+for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener(name,()=>{lastAdminActivity=Date.now()},{passive:true});
+setInterval(()=>{if(state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}},15000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}});
