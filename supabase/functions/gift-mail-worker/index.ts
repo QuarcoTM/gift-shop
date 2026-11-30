@@ -17,7 +17,15 @@ const smtpConfigured=()=>Boolean(SMTP_HOST&&SMTP_PORT===465&&SMTP_USERNAME&&SMTP
 
 const SHOP_URL = "https://quarcotm.github.io/gift-shop/";
 const emailConfigured=()=>smtpConfigured()||Boolean(EMAIL_KEY&&EMAIL_FROM.includes("@"));
+// All transactional messages share the approved store logo and accessible table layout.
+function brandMail(content:string):string{
+ const logo=SHOP_URL+"assets/brand/za-usmivka-main.png";
+ // Preserve existing message body, links and security notices; replace only the outer visual frame.
+ const body=content.replace(/^[\s\S]*?<body[^>]*>/i,"").replace(/<\/body>[\s\S]*$/i,"").replace(/<h1[^>]*>За усмивка\.<\/h1>/i,"");
+ return '<!doctype html><html lang="bg"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"></head><body style="margin:0;background:#f7f2e9;color:#243c33;font-family:Arial,sans-serif;line-height:1.6"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="background:#f7f2e9"><tr><td align="center" style="padding:24px 12px"><table role="presentation" width="100%" cellspacing="0" cellpadding="0" style="max-width:600px;background:#fffdf8;border:1px solid #e1d8cc;border-radius:8px"><tr><td align="center" style="padding:30px 24px;border-bottom:1px solid #e1d8cc"><a href="'+SHOP_URL+'" style="color:#243c33;text-decoration:none"><img src="'+logo+'" width="240" alt="За усмивка." style="width:240px;max-width:100%;height:auto;display:block;border:0"></a></td></tr><tr><td style="padding:28px 24px;font-size:15px;overflow-wrap:anywhere">'+body+'</td></tr><tr><td align="center" style="background:#243c33;color:#fffdf8;padding:22px;font-size:12px">За усмивка. · Подаръци с отношение<br><a href="'+SHOP_URL+'contact/" style="color:#fffdf8">Обслужване на клиенти</a> · <a href="'+SHOP_URL+'" style="color:#fffdf8">Към магазина</a><p style="font-size:11px;margin:12px 0 0">Автоматично съобщение относно поръчката.</p></td></tr></table></td></tr></table></body></html>';
+}
 async function email(to:string,subject:string,html:string):Promise<boolean>{
+  html=brandMail(html);
   if(!emailConfigured()||!to)return false;
   if(smtpConfigured()){
     try{
