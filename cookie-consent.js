@@ -110,7 +110,7 @@ function createDialog() {
   dialog.className = "cookie-preferences-dialog";
   dialog.setAttribute("aria-labelledby", "cookie-settings-title");
   dialog.innerHTML =
-    '<div class="cookie-dialog-head"><div><span class="cookie-kicker">СЪБРАНО. / ПОВЕРИТЕЛНОСТ</span>' +
+    '<div class="cookie-dialog-head"><div><span class="cookie-kicker">ЗА УСМИВКА. / ПОВЕРИТЕЛНОСТ</span>' +
     '<h2 id="cookie-settings-title">Настройки за бисквитки</h2>' +
     '<p>Избери кои категории разрешаваш. Незадължителните остават изключени, докато сам не ги активираш.</p></div>' +
     '<button type="button" class="cookie-dialog-close" data-cookie-action="close" aria-label="Затвори настройките">×</button></div>' +

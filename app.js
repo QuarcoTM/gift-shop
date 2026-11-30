@@ -1,9 +1,9 @@
 import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout";
 import { gallery, wireGallery, initOffer } from "./store-ui.js";
 import { config } from "./site-config.js";
-import { initSiteFeatures } from "./site-features.js?v=20261121-live";
+import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
-import { allowsStorage } from "./cookie-consent.js?v=20261119-brand-guard";
+import { allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix";
 import { initOfficePicker } from "./office-picker.js?v=20261118-o";
 
 const $ = (selector) => document.querySelector(selector);

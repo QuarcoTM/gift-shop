@@ -1,8 +1,10 @@
 <!doctype html>
 <html lang="bg">
 <head>
-  <script>if (location.pathname.endsWith("/admin.html")) location.replace("./admin/" + location.search + location.hash);</script>
+  <base href="./" />
+  
   <meta charset="UTF-8" />
+  <script>if(/\/admin\.html$/.test(location.pathname))location.replace("./admin/"+location.search+location.hash);</script>
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
   <meta name="theme-color" content="#243c33" />
   <meta name="robots" content="noindex,nofollow" />
@@ -10,11 +12,26 @@
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
   <link rel="stylesheet" href="./admin.css?v=20261119-brand" />
-  <script type="module" src="./admin.js?v=20261119-store&amp;r=promo-lines"></script>
+  <script>
+    // A module download or startup error must never leave the loading screen indefinitely.
+    (function(){
+      function fail(){
+        var boot=document.getElementById("boot-screen");
+        if(!boot||boot.hidden)return;
+        var msg=document.getElementById("boot-message"), retry=document.getElementById("boot-retry");
+        if(msg)msg.textContent="Управлението не успя да се зареди. Опитай отново.";
+        if(retry)retry.hidden=false;
+      }
+      window.addEventListener("error",function(e){if(e.target&&e.target.id==="admin-module")fail();},true);
+      window.setTimeout(fail,18000);
+    })();
+  </script>
+  <script id="admin-module" type="module" src="./admin.js?v=20261130-admin-repair"></script>
+<meta name="referrer" content="no-referrer" />
 </head>
 <body>
   <div class="boot-screen" id="boot-screen" aria-live="polite">
-    <div class="loading-mark">събрано<span>.</span></div><p>Зареждане на управлението…</p>
+    <img class="boot-brand" src="./assets/brand/za-usmivka-main.avif" alt="За усмивка." width="1415" height="415" /><p id="boot-message">Зареждане на управлението…</p><a id="boot-retry" class="secondary-button" href="./admin/?retry=1" hidden>Опитай отново</a>
   </div>
 
   <main id="login-screen" class="login-screen" hidden>
@@ -39,6 +56,7 @@
         <button class="primary-button login-submit" type="submit" id="login-submit">Влез в управлението <span aria-hidden="true">→</span></button>
         <a class="return-link" href="./">← Към магазина</a>
       </form>
+      <form id="mfa-form" class="login-card" hidden><h2>Двуфакторна проверка</h2><p>Въведи шестцифрения код от приложението за удостоверяване.</p><label for="mfa-code">Код за сигурност</label><input id="mfa-code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}" required><p id="mfa-error" class="form-error" hidden role="alert"></p><button id="mfa-submit" type="submit" class="primary-button">Потвърди</button><button id="mfa-cancel" type="button" class="secondary-button">Назад към входа</button></form>
     </div>
   </main>
 

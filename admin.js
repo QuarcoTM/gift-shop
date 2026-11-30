@@ -52,6 +52,13 @@ function wait(on) {
   document.querySelectorAll("[data-busy]").forEach((item) => { item.disabled = on; });
 }
 
+async function adminFetch(url, options={}) {
+  const controller=new AbortController();
+  const timeout=setTimeout(()=>controller.abort(),12000);
+  try{return await fetch(url,{...options,signal:controller.signal});}
+  catch(error){if(error?.name==="AbortError")throw Error("Връзката със сървъра се забави. Опитай отново.");throw error;}
+  finally{clearTimeout(timeout);}
+}
 function saveSession(session) {
   state.session = session;
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify(session)); }
@@ -62,7 +69,7 @@ function clearSession() {
   try { sessionStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
 }
 async function tokenRequest(grant, payload) {
-  const response = await fetch(base + "/auth/v1/token?grant_type=" + grant, {
+  const response = await adminFetch(base + "/auth/v1/token?grant_type=" + grant, {
     method: "POST",
     headers: { apikey: key, "Content-Type": "application/json" },
     body: JSON.stringify(payload)
@@ -86,7 +93,7 @@ async function refresh() {
 async function rest(path, method = "GET", payload = undefined, retry = true) {
   if (!state.session?.access_token) throw Error("Няма активна сесия.");
   if (Date.now() > state.session.expires_at - 45000) await refresh();
-  const response = await fetch(base + "/rest/v1/" + path, {
+  const response = await adminFetch(base + "/rest/v1/" + path, {
     method,
     headers: {
       apikey: key, Authorization: "Bearer " + state.session.access_token,
@@ -111,14 +118,14 @@ function showLogin(error = "") {
   $("#boot-screen").hidden = true;
   $("#admin-root").hidden = true;
   $("#login-screen").hidden = false;
-  $("#login-form").hidden=false;$("#mfa-form").hidden=true;$("#mfa-code").value="";pendingMfa=null;
+  $("#login-form").hidden=false;if($("#mfa-form"))$("#mfa-form").hidden=true;if($("#mfa-code"))$("#mfa-code").value="";pendingMfa=null;
   $("#login-error").textContent = error;
   $("#login-error").hidden = !error;
 }
 function showWorkspace() {
   $("#boot-screen").hidden = true;
   $("#login-screen").hidden = true;
-  lastAdminActivity=Date.now();pendingMfa=null;$("#mfa-code").value="";$("#mfa-form").hidden=true;
+  lastAdminActivity=Date.now();pendingMfa=null;if($("#mfa-code"))$("#mfa-code").value="";if($("#mfa-form"))$("#mfa-form").hidden=true;
   $("#admin-root").hidden = false;
   const email = state.session?.user?.email || "Администратор";
   $("#sidebar-email").textContent = email;
@@ -131,7 +138,7 @@ async function signOut(message = "") {
   const access = state.session?.access_token;
   clearSession();
   if (access) {
-    fetch(base + "/auth/v1/logout", {
+    adminFetch(base + "/auth/v1/logout", {
       method: "POST", headers: { apikey: key, Authorization: "Bearer " + access }
     }).catch(() => {});
   }
@@ -145,7 +152,7 @@ function aal(){
   try{const p=state.session.access_token.split(".")[1].replace(/-/g,"+").replace(/_/g,"/");return JSON.parse(atob(p.padEnd(Math.ceil(p.length/4)*4,"="))).aal;}catch{return null;}
 }
 async function authRequest(path,method="GET",body){
-  const res=await fetch(base+"/auth/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+state.session.access_token,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
+  const res=await adminFetch(base+"/auth/v1/"+path,{method,headers:{apikey:key,Authorization:"Bearer "+state.session.access_token,"Content-Type":"application/json"},...(body===undefined?{}:{body:JSON.stringify(body)}),cache:"no-store"});
   const data=await res.json().catch(()=>({}));if(!res.ok)throw Error(data.msg||data.message||data.error_description||"Неуспешна проверка на сигурността.");return data;
 }
 async function loadUser(){
@@ -166,6 +173,7 @@ async function enterAdmin(){
   const factor=verifiedFactor();
   if(factor&&aal()!=="aal2"){
     if(factor.factor_type!=="totp")throw Error("За тази защита е необходим поддържан TOTP фактор.");
+    if(!$("#mfa-form")){location.replace(new URL("./admin/?retry=1",document.baseURI));return;}
     showLogin();pendingMfa=factor.id;$("#login-form").hidden=true;$("#mfa-form").hidden=false;$("#mfa-code").focus();return;
   }
   showWorkspace();await reload();
@@ -979,7 +987,7 @@ async function uploadImage(productId, file) {
   const path = productId + "/" + crypto.randomUUID() + "." + ext;
   try {
     if (Date.now() > state.session.expires_at - 45000) await refresh();
-    const result = await fetch(base + "/storage/v1/object/gift-product-images/" + path, {
+    const result = await adminFetch(base + "/storage/v1/object/gift-product-images/" + path, {
       method: "POST",
       headers: { apikey: key, Authorization: "Bearer " + state.session.access_token, "Content-Type": file.type, "x-upsert": "false" },
       body: file
@@ -1008,7 +1016,7 @@ async function deleteStoredImage(imageURL) {
   const prefix = base + "/storage/v1/object/public/gift-product-images/";
   if (!imageURL.startsWith(prefix)) return;
   if (Date.now() > state.session.expires_at - 45000) await refresh();
-  const response = await fetch(base + "/storage/v1/object/gift-product-images", {
+  const response = await adminFetch(base + "/storage/v1/object/gift-product-images", {
     method: "DELETE",
     headers: { apikey: key, Authorization: "Bearer " + state.session.access_token, "Content-Type": "application/json" },
     body: JSON.stringify({ prefixes: [imageURL.slice(prefix.length)] })
@@ -1104,13 +1112,13 @@ $("#login-form").addEventListener("submit", async (event) => {
     showLogin(readableError(error));
   } finally { submit.disabled = false; }
 });
-$("#mfa-form").addEventListener("submit",async event=>{
+$("#mfa-form")?.addEventListener("submit",async event=>{
   event.preventDefault();const button=$("#mfa-submit");button.disabled=true;$("#mfa-error").hidden=true;
   try{await verifyTotp(pendingMfa,$("#mfa-code").value.trim());await enterAdmin();}
   catch(error){$("#mfa-error").textContent=readableError(error);$("#mfa-error").hidden=false;}
   finally{button.disabled=false;}
 });
-$("#mfa-cancel").addEventListener("click",()=>signOut());
+$("#mfa-cancel")?.addEventListener("click",()=>signOut());
 $("#logout-button").addEventListener("click", () => signOut());
 $("#mobile-menu-button").addEventListener("click", () => {
   const opened = !$("#sidebar").classList.contains("mobile-open");

@@ -1,6 +1,6 @@
 import { config } from "./site-config.js";
 import { CAMPAIGNS, campaignOf } from "./campaigns.js?v=20261119-new-year";
-import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261119-brand-guard";
+import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix";
 
 const API = String(config.supabaseUrl || "").replace(/\/+$/, "");
 const KEY = config.supabasePublishableKey;

@@ -1,4 +1,4 @@
-/* СЪБРАНО. — distinctive, responsive editorial storefront */
+/* ЗА УСМИВКА. — distinctive, responsive editorial storefront */
 :root{--paper:#f7f3eb;--cream:#fffcf6;--sand:#efe6d8;--sand-deep:#e1d1bb;--ink:#262521;--muted:#777269;--wine:#752f3f;--wine-dark:#55202e;--green:#243c33;--gold:#ae8659;--line:#d8cdc0;--shadow:0 26px 65px rgba(47,34,30,.09);--radius:8px;font-family:"Avenir Next","Segoe UI",Arial,sans-serif;color:var(--ink);background:var(--paper);font-synthesis:none}
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:auto;scroll-padding-top:110px}
