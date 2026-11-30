@@ -15,7 +15,7 @@ export function renderPromoDiscount(gross, offer, formatPrice) {
   }
 }
 
-export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
+export function setupPromo({onChange, onChecking, isBusy, savedCode, getGross}) {
   const promoForm = document.querySelector("#promo-form");
   const applyButton = Array.from(promoForm.elements).find(control => control.type === "submit");
   const input = document.querySelector("#promo-input");
@@ -46,6 +46,7 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
       });
       if (!response.ok) throw Error();
       const offer = await response.json();
+      if(offer&&getGross&&getGross()<Number(offer.min_subtotal_eur||0)){setPromo(null,"Минимална сума за кода: "+Number(offer.min_subtotal_eur).toFixed(2)+" €.");return;}
       if (offer && typeof offer.code === "string" && Number.isInteger(offer.percent_off) && offer.percent_off>=1 && offer.percent_off<=100) setPromo(offer);
       else setPromo(null, "Невалиден или изтекъл промокод.");
     } catch {

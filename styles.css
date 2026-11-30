@@ -995,3 +995,5 @@ html.overlay-scroll-locked body{position:fixed;top:var(--overlay-scroll-top,0px)
 dialog[open]{overscroll-behavior:contain}
 @media(max-width:1130px){.mobile-nav:not([hidden]){position:absolute;inset:100% 0 auto;z-index:1;max-height:var(--mobile-menu-space,70dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.mobile-nav>a{flex-shrink:0}}
 .cookie-preferences-dialog,.checkout-office-dialog,.gift-lightbox,.order-manager-confirm{overscroll-behavior:contain}
+
+.sort-control{display:flex;align-items:center;gap:8px;max-width:100%;margin-bottom:8px}.sort-control select{max-width:100%;min-width:0}@media(max-width:600px){.sort-control select{width:auto;max-width:72vw}}

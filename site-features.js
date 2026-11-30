@@ -1,7 +1,7 @@
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { config } from "./site-config.js";
 import { CAMPAIGNS, campaignOf } from "./campaigns.js?v=20261119-new-year";
-import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130";
+import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130&ops=1";
 
 const API = String(config.supabaseUrl || "").replace(/\/+$/, "");
 const KEY = config.supabasePublishableKey;

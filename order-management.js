@@ -1,3 +1,4 @@
+import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
 import { config } from "./site-config.js";
@@ -104,3 +105,5 @@ $("#order-find-form").addEventListener("submit",async(event)=>{
 if(token){reload()}else{$("#order-loading").hidden=true;$("#order-find").hidden=false}
 
 initOverlayScroll();
+
+monitorErrors("order");

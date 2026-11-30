@@ -1,4 +1,5 @@
 // Bound both connection and response body. Never silently retry a write.
+const networkError=()=>{if(typeof window!=="undefined"&&typeof window.dispatchEvent==="function")window.dispatchEvent(new Event("gift:network-error"));};
 export async function boundedFetch(url, options={}, milliseconds=15000) {
   const controller=new AbortController();
   const upstream=options.signal;
@@ -10,13 +11,14 @@ export async function boundedFetch(url, options={}, milliseconds=15000) {
   const cleanup=()=>{clearTimeout(timer);upstream?.removeEventListener("abort",abort)};
   try{
     const response=await Promise.race([fetch(url,{...options,signal:controller.signal}),deadline]);
+    if(response.status>=500)networkError();
     const consume=async method=>{
       try{return await Promise.race([response[method](),deadline]);}
-      catch(e){if(controller.signal.aborted)throw failure();throw e;}
+      catch(e){networkError();if(controller.signal.aborted)throw failure();throw e;}
       finally{cleanup();}
     };
     return {ok:response.ok,status:response.status,headers:response.headers,json:()=>consume("json"),text:()=>consume("text"),blob:()=>consume("blob")};
-  }catch(e){cleanup();if(controller.signal.aborted)throw failure();throw e;}
+  }catch(e){cleanup();networkError();if(controller.signal.aborted)throw failure();throw e;}
 }
 export async function pagedRows(read,query,pageSize=250){
   const separator=query.includes("?")?"&":"?";

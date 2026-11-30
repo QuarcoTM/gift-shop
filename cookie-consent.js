@@ -54,7 +54,7 @@ function saveChoice(options) {
     localStorage.setItem(PREFERENCE_KEY, JSON.stringify({ ...prefs, updatedAt: new Date().toISOString() }));
     localStorage.removeItem(LEGACY_ANALYTICS_KEY);
     // Removing preferences after revocation prevents old stored favorites being reused.
-    if (!prefs.functional) localStorage.removeItem(FAVORITES_KEY);
+    if (!prefs.functional) {localStorage.removeItem(FAVORITES_KEY);localStorage.removeItem("zausmivka_recent_v1");}
   } catch { /* No persistent choice when storage is unavailable. */ }
   if (!prefs.analytics) {
     try { sessionStorage.removeItem(ANALYTICS_SESSION_KEY); } catch { /* blocked */ }
@@ -116,7 +116,7 @@ function createDialog() {
     '<button type="button" class="cookie-dialog-close" data-cookie-action="close" aria-label="Затвори настройките">×</button></div>' +
     '<div class="cookie-dialog-options">' +
     settingsRow("necessary", "Необходими", "Основни функции като запазване на количката след твоя избор. Не се използват за реклама.", true) +
-    settingsRow("functional", "Функционални", "Запазване на предпочитания като „Любими“ между посещенията.") +
+    settingsRow("functional", "Функционални", "Запазване на „Любими“ и последно разглеждани подаръци между посещенията.") +
     settingsRow("analytics", "Аналитични", "Анонимна статистика за сесии и посещавани страници. Без записване на IP адреси в нашата база.") +
     settingsRow("marketing", "Маркетингови", "За бъдещи рекламни инструменти. В момента няма активирани маркетингови скриптове.") +
     '</div><div class="cookie-dialog-bottom"><span data-cookie-summary>Не е избрано</span>' +

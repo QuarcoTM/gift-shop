@@ -17,14 +17,14 @@ function mock(){
  gift_admins:[{user_id:user.id,is_active:true}],
  gift_categories:[{id:"cat",name:"Тестова колекция",slug:"test",is_active:true,sort_order:1}],
  gift_products:[{id:"product",name:"Тестов подарък",slug:"test-gift",sku:"ZU-TEST",price_eur:20,stock_quantity:3,category_id:"cat",is_published:false}],
- gift_product_images:[],gift_orders:orders,gift_order_items:[{id:"item",order_id:"order-500",product_id:"product",product_name:"Тестов подарък",quantity:1,unit_price_eur:20}],
+ gift_product_images:[],gift_orders:orders,gift_order_items:[{id:"item",order_id:"order-500",product_id:"product",product_name:"Тестов подарък",quantity:1,unit_price_eur:20,assembly_snapshot:[{id:"part",name:"Кутия",units:2}]}],
  gift_daily_analytics:[{day,pageviews:10,unique_sessions:5}],gift_page_analytics:[],
  gift_shop_settings:[{id:"main",active_campaign:"christmas",checkout_enabled:false,contact_email:""}],
- gift_components:[{id:"part",name:"Кутия",unit_cost:3,units:10}],gift_recipes:[{product_id:"product",component_id:"part",units:1}],
+ gift_components:[{id:"part",name:"Кутия",unit_cost:3,units:10,min_units:12,supplier_name:"Тест доставчик"}],gift_recipes:[{product_id:"product",component_id:"part",units:1}],
  gift_inquiries:[{id:"q",quantity:10,budget:20,needed_on:day,contact:"Тест",occasion:"Празник",handled:false}],
  gift_promo_codes:[{id:"promo",code:"TEST10",percent_off:10,is_active:true}],
  gift_sales_daily:[{day,orders:1,units:1,revenue:20,known_cost:3,known_margin:17,unknown_cost_orders:0}],
- gift_promo_stats:[{promo_code:"TEST10",orders:1,delivered:1,revenue:20,savings:2}],gift_stock_movements:[],gift_mail_status:[]
+ gift_promo_stats:[{promo_code:"TEST10",orders:1,delivered:1,revenue:20,savings:2}],gift_stock_movements:[],gift_mail_status:[],gift_expenses:[{id:"expense",spent_on:day,category:"Реклама",description:"Тестов разход",amount_eur:5}],gift_health_checks:[{target:"store",ok:true,checked_at:date,completed_at:date,status_code:200}],gift_client_errors:[],gift_supply_receipts:[]
  };
  window.failRead=false;
  window.fetch=async(url,opts={})=>{
@@ -44,12 +44,15 @@ async function checks(){
  try{
   $("#login-email").value="test@example.invalid";$("#login-password").value="test-password";$("#login-form").requestSubmit();await sleep(250);
   check(!$("#admin-root").hidden,"workspace login");
-  for(const name of ["dashboard","products","categories","orders","stock","inquiries","promos","analytics","campaigns","branding","settings"]){
+  for(const name of ["dashboard","products","categories","orders","stock","inquiries","promos","analytics","campaigns","branding","settings","notices"]){
    await view(name);
    check(document.documentElement.scrollWidth<=window.innerWidth+1,name+" horizontal page overflow: "+document.documentElement.scrollWidth+"/"+window.innerWidth);
   }
-  await view("products");$("[data-edit-product]").click();check($("#editor-dialog").open&&$("#field-name").value==="Тестов подарък","product edit");$("#dialog-close").click();
-  await view("orders");$("#order-search").value="Тест Клиент 500";$("#order-search").dispatchEvent(new Event("input",{bubbles:true}));check($("#orders-data-panel").textContent.includes("Тест Клиент 500"),"order 501 searchable");check(document.querySelectorAll("#orders-data-panel [data-order]").length===1,"search must not match across field boundaries");$("[data-order=order-500]").click();check($("#editor-dialog").open&&$("#dialog-body").textContent.includes("Тестов подарък"),"order details");$("#dialog-close").click();
+  await view("notices");check($("#workspace-content").textContent.includes("Ниски наличности")&&$("#workspace-content").textContent.includes("Кутия"),"notices");
+  await view("stock");check($("#workspace-content").textContent.includes("Стойност на склада")&&$("#workspace-content").textContent.includes("Тест доставчик"),"warehouse");$("[data-receive-part]").click();check($("form[data-kind=receipt]"),"receive dialog");$("#dialog-close").click();
+  await view("analytics");check($("#workspace-content").textContent.includes("Финансов резултат")&&$("#workspace-content").textContent.includes("Тестов разход"),"expenses");
+  await view("products");$("[data-edit-product]").click();check($("#editor-dialog").open&&$("#field-name").value==="Тестов подарък","product edit");$("#field-name").value="Несъхранено име";$("[data-action=preview-product]").click();check($(".ops-preview").open&&$(".ops-preview").textContent.includes("Несъхранено име"),"draft preview");$(".ops-preview button").click();await sleep();check($("#editor-dialog").open&&$("#field-name").value==="Несъхранено име","preview preserves form");$("#dialog-close").click();
+  await view("orders");$("#order-search").value="Тест Клиент 500";$("#order-search").dispatchEvent(new Event("input",{bubbles:true}));check($("#orders-data-panel").textContent.includes("Тест Клиент 500"),"order 501 searchable");check(document.querySelectorAll("#orders-data-panel [data-order]").length===1,"search must not match across field boundaries");$("[data-order=order-500]").click();check($("#editor-dialog").open&&$("#dialog-body").textContent.includes("Тестов подарък")&&$("#dialog-body").textContent.includes("2 × Кутия"),"order details and assembly");$("#dialog-close").click();
   await view("campaigns");check($("[data-campaign-key=christmas]").disabled,"active campaign initially disabled");$("[data-campaign-key=easter]").click();await sleep(100);check($("[data-campaign-key=easter]").disabled,"active campaign stays disabled after save");
   window.failRead=true;await view("orders");$("[data-action=refresh-orders]").click();await sleep(100);check($("#workspace-content").textContent.includes("Данните не се заредиха"),"visible load error");window.failRead=false;$("[data-action=refresh-orders]").click();await sleep(100);check($("#order-search"),"retry restores data");
   $("#audit-result").textContent="PASS";

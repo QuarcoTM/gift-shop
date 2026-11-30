@@ -36,6 +36,7 @@ async function checks(id){
      check($(".product-page-buttons").textContent.includes("Сподели"),"share");
    } else if(page==="products"){
      check(all(".product-card").length===2,"catalog");
+     const sort=$(".sort-control select");check(sort,"price sort exists");sort.value="asc";sort.dispatchEvent(new Event("change",{bubbles:true}));const asc=all(".product-card").map(x=>x.querySelector(".price").textContent).join("|");sort.value="desc";sort.dispatchEvent(new Event("change",{bubbles:true}));check(asc!==all(".product-card").map(x=>x.querySelector(".price").textContent).join("|"),"price order");sort.value="";sort.dispatchEvent(new Event("change",{bubbles:true}));
      const select=$("#budget-filter");select.selectedIndex=1;select.dispatchEvent(new Event("change"));
      check(all(".product-card").length===1,"budget");
      $("#catalog-search").value="xxxxx";$("#catalog-search").dispatchEvent(new Event("input"));

@@ -1,6 +1,8 @@
+import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-ops";
+import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130";
+import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=1";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
 
@@ -16,7 +18,7 @@ const date = (value) => value ? new Intl.DateTimeFormat("bg-BG", { day: "2-digit
 const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" };
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => escapes[c]);
 const statuses = { pending: "Нова", confirmed: "Потвърдена", preparing: "Подготовка", shipped: "Изпратена", delivered: "Доставена", cancelled: "Отказана" };
-const pages = { promos:"Промокодове", stock:"Компоненти", inquiries:"Запитвания", dashboard: "Общ преглед", products: "Продукти", categories: "Колекции", orders: "Поръчки", analytics: "Статистика", campaigns: "Празнична визия", branding: "Бранд материали", settings: "Настройки" };
+const pages = { notices:"Известия", promos:"Промокодове", stock:"Компоненти", inquiries:"Запитвания", dashboard: "Общ преглед", products: "Продукти", categories: "Колекции", orders: "Поръчки", analytics: "Статистика", campaigns: "Празнична визия", branding: "Бранд материали", settings: "Настройки" };
 const state = { promos:[], components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: new URLSearchParams(location.search).get("view")==="promos" ? "promos" : "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", orderPage: 0, busy: false };
 let toastTimer = null;
 
@@ -209,10 +211,10 @@ async function loadAll() {
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
     "gift_components?select=*&order=name,id.asc","gift_recipes?select=*&order=product_id.asc,component_id.asc","gift_inquiries?select=*&order=created_at.desc,id.asc",
-    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*"
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60"
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
-  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,contactEmail:shopSettings?.[0]?.contact_email||""});
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
+  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,receipts,expenses,healthChecks,clientErrors,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.categories = categories || [];
   state.products = products || [];
   state.images = images || [];
@@ -495,7 +497,7 @@ function analytics() {
     ).join('') : blank("⌁","Все още няма посещения","Статистиката ще започне да се попълва след като посетителите дадат съгласие.")) +
     '</section></div>';
   html += '<p class="analytics-disclaimer">Стойностите са от момента на включване на аналитиката, не са исторически данни. „Уникални сесии“ не означава точен брой отделни хора. Посетителите без съгласие не се броят; автоматичният трафик също може да повлияе.</p>';
-  return salesReport()+html;
+  return salesReport()+operations.expenses()+html;
 }
 function promoToday() {
   return new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Sofia"}).format(new Date());
@@ -508,7 +510,7 @@ function promoView() {
     const active = promo.is_active && !expired;
     const end = promo.valid_until?.split("-").reverse().join(".");
     const validity = end ? (expired ? "Изтекъл на " : "До ") + end : "Без срок";
-    const status = !promo.is_active ? "Деактивиран · "+validity : validity;
+    const status = (!promo.is_active ? "Деактивиран · "+validity : validity)+(promo.valid_from?" · От "+promo.valid_from:"")+(promo.max_uses?" · Лимит "+promo.max_uses:"")+(Number(promo.min_subtotal_eur)>0?" · Минимум "+money(promo.min_subtotal_eur):"");
     const rows = active ? activeRows : historyRows;
     rows.push('<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.percent_off)+'%</td><td>'+esc(status)+'</td>'+
       '<td><button class="table-action" type="button" data-promo-action="'+(active?'pause':'resume')+'" data-promo-id="'+esc(promo.id)+'">'+(active?'Деактивирай':'Активирай')+'</button> '+
@@ -629,11 +631,12 @@ function settings() {
     '<article class="settings-card"><span class="overline">ПОРЪЧКИ</span><h3>Приемане на заявки</h3><p>Статус: <strong>' + (state.checkoutEnabled ? 'Активно' : 'Неактивно') + '</strong>. Сървърната проверка на цена и наличност, резервация на бройки и наложен платеж са изградени. Приемането остава изключено до публикуване на данните за търговеца и условията за доставка. Потвърждение по имейл се изпраща при настроена служебна поща.</p></article>' +
     '<article class="settings-card"><span class="overline">СИСТЕМА</span><h3>Supabase</h3><p>Данните за магазина се управляват в отделен проект. <a href="https://supabase.com/dashboard/project/ycsjfsoijafepgslzzlz" rel="noopener" target="_blank">Отвори техническото табло</a>.</p></article></div>';
 }
+const operations=createOperations({state,esc,money,heading,metric,formInput,dialog,dialogActions,localDay});
 const stockPanel=createStockPanel({state,esc,money,formInput,dialog,dialogActions,heading,rest});
 function render() {
   $("#breadcrumb-current").textContent = pages[state.view];
   document.querySelectorAll("[data-view].nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === state.view));
-  const content = {promos:promoView, stock:stockPanel.stock,inquiries:stockPanel.inquiries, dashboard, products, categories, orders, analytics, campaigns: campaignsView, branding, settings }[state.view]();
+  const content = {notices:operations.notices,promos:promoView, stock:stockPanel.stock,inquiries:stockPanel.inquiries, dashboard, products, categories, orders, analytics, campaigns: campaignsView, branding, settings }[state.view]();
   $("#workspace-content").innerHTML = content;
 }
 function closeMenu() {
@@ -691,6 +694,7 @@ function openProduct(id = null) {
     formInput("Идентификатор (URL)", "slug", p?.slug || "", "text", true, "koledna-pregradka") +
     '<div class="field"><label for="field-category">Колекция</label><select id="field-category" name="category_id" required><option value="">Избери колекция</option>' +
     options + '</select>' + (!state.categories.length ? '<small>Първо създай колекция в раздел „Колекции“.</small>' : '') + '</div>' +
+    '<fieldset class="ops-categories"><legend>Допълнителни колекции</legend>'+state.categories.map(c=>'<label><input type="checkbox" name="extra_category_ids" value="'+esc(c.id)+'" '+((p?.extra_category_ids||[]).includes(c.id)?'checked':'')+'>'+esc(c.name)+(c.is_active?'':' (скрита)')+'</label>').join("")+'</fieldset>'+ 
     '<div class="field"><label for="field-description">Описание</label><textarea id="field-description" name="description" maxlength="3500" placeholder="Какво съдържа комплектът?">' +
     esc(p?.description || "") + '</textarea></div>' +
     '<div class="field"><label>Какво има в кутията<textarea name="contents" maxlength="2000" placeholder="Един артикул и брой на ред">'+esc(p?.contents||"")+'</textarea></label></div>'+
@@ -702,11 +706,16 @@ function openProduct(id = null) {
     (p && state.images.some((image) => image.product_id === p.id) ? "Видим за посетителите, когато е включено" : "Добави снимка, за да активираш публикуване") +
     '</small></span><input type="checkbox" name="is_published"' +
     (p?.is_published ? " checked" : "") + (p && state.images.some((image) => image.product_id === p.id) ? "" : " disabled") +
-    ' /></label>' + productImages(p) + dialogActions() + "</form>";
+    ' /></label>' + productImages(p) + '<button type="button" class="secondary-button" data-action="preview-product">Преглед преди публикуване</button>' + dialogActions() + "</form>";
   dialog(p ? "Редактиране на продукта" : "Нов подаръчен комплект", p ? "КАТАЛОГ / РЕДАКТИРАНЕ" : "КАТАЛОГ / ДОБАВЯНЕ", html);
   const name = $("#field-name"), slug = $("#field-slug");
   if (!p) name.addEventListener("input", () => { if (!slug.dataset.edited) slug.value = slugify(name.value); });
   slug.addEventListener("input", () => { slug.dataset.edited = "true"; });
+}
+function previewProduct(){
+ const form=$("#edit-form");if(!form)return;const data=new FormData(form);const img=state.images.filter(i=>i.product_id===form.dataset.id).sort((a,b)=>a.sort_order-b.sort_order)[0];
+ const preview=document.createElement("dialog");preview.className="ops-preview";preview.innerHTML='<div class="ops-preview-head"><strong>Предварителен преглед · непубликуван</strong><button type="button" class="secondary-button">Затвори</button></div><div class="ops-preview-grid">'+(img?'<img src="'+safeImage(img.image_url)+'" alt="">':'<div class="note-box">Все още няма снимка</div>')+'<div><p>ПОДАРЪЧЕН КОМПЛЕКТ</p><h2>'+esc(data.get("name")||"Име на подаръка")+'</h2><h3>'+esc(money(data.get("price_eur")||0))+'</h3><p class="ops-pre">'+esc(data.get("description")||"")+'</p><h4>Какво има в кутията</h4><p class="ops-pre">'+esc(data.get("contents")||"")+'</p><button disabled class="primary-button">Добави в количката</button></div></div>';
+ document.body.append(preview);preview.querySelector("button").onclick=()=>preview.close();preview.addEventListener("close",()=>preview.remove(),{once:true});preview.showModal();
 }
 function openCategory(id = null) {
   const c = state.categories.find((item) => item.id === id) || null;
@@ -814,6 +823,7 @@ function orderReturnActions(o) {
   }
   return html+'</section>';
 }
+function assemblyList(items){const parts=assemblyParts(items);return '<section class="panel ops-panel"><h3>Списък за сглобяване</h3>'+(items.some(i=>!Array.isArray(i.assembly_snapshot))?'<p>За част от артикулите няма исторически състав.</p>':"")+(parts.length?parts.map((p,i)=>'<label class="ops-check"><input type="checkbox"> '+esc(p.units+" × "+p.name)+'</label>').join(""):"<p>Няма записани компоненти.</p>")+'</section>';}
 function openOrder(id) {
   const o=state.orders.find(item=>item.id===id);
   if(!o)return;
@@ -842,7 +852,7 @@ function openOrder(id) {
     '</small></div><strong>' + esc(money(i.quantity*i.unit_price_eur)) + '</strong></div>').join("") :
     '<p>Липсват данни за артикулите.</p>') +
     '</section>' +
-    '<div class="order-totals"><div><span>Продукти (наложен платеж)' + (o.promo_code ? ' · '+esc(o.promo_code) : '') + '</span><strong>' +
+    assemblyList(items)+'<div class="order-totals"><div><span>Продукти (наложен платеж)' + (o.promo_code ? ' · '+esc(o.promo_code) : '') + '</span><strong>' +
     esc(money(o.subtotal_eur)) + '</strong></div>' +
     '<div><span>Доставка' + (o.shipping_quote_pending?" (неуточнена)":" (отделно при куриера)") +
     '</span><strong>' + (o.shipping_quote_pending?"Предстои":esc(money(o.shipping_eur))) + '</strong></div>' +
@@ -927,7 +937,11 @@ async function saveForm(form) {
   wait(true);
   const kind = form.dataset.kind, id = form.dataset.id, f = new FormData(form);
   try {
-    if(kind==="part"||kind==="recipe"){
+    if(kind==="expense"){
+      const amount=Number(f.get("amount_eur"));if(!Number.isFinite(amount)||amount<=0||Math.abs(amount*100-Math.round(amount*100))>1e-6)throw Error("Въведи положителна сума до два знака.");
+      const result=await rest("gift_expenses","POST",{spent_on:f.get("spent_on"),category:String(f.get("category")).trim(),description:String(f.get("description")).trim(),amount_eur:amount});if(!result?.length)throw Error("Разходът не беше записан.");$("#editor-dialog").close();await loadAll();render();toast("Разходът е записан.");return;
+    }
+    if(kind==="part"||kind==="recipe"||kind==="receipt"){
       await stockPanel.save(kind,form,f);$("#editor-dialog").close();await loadAll();render();toast("Запазено.");return;
     }
     if(kind==="promo"){
@@ -935,7 +949,9 @@ async function saveForm(form) {
       const percent = Number(f.get("percent_off"));
       if (!code || code.length > 40) throw Error("Въведи код до 40 знака.");
       if (!Number.isInteger(percent) || percent < 1 || percent > 100) throw Error("Въведи цяло число от 1 до 100.");
-      await rest("gift_promo_codes","POST",{code,percent_off:percent,valid_until:f.get("valid_until") || null});
+      const max=f.get("max_uses")?Number(f.get("max_uses")):null,min=Number(f.get("min_subtotal_eur")||0),from=f.get("valid_from")||null,until=f.get("valid_until")||null;
+      if((max!==null&&(!Number.isSafeInteger(max)||max<1))||!Number.isFinite(min)||min<0||(from&&until&&from>until))throw Error("Провери ограниченията на кода.");
+      await rest("gift_promo_codes","POST",{code,percent_off:percent,valid_until:until,valid_from:from,min_subtotal_eur:min,max_uses:max});
       $("#editor-dialog").close();
       await loadAll(); render(); toast("Промокодът е създаден."); return;
     }
@@ -963,7 +979,7 @@ async function saveForm(form) {
       if(sku && !/^[A-Za-z0-9_-]{1,48}$/.test(sku)) throw Error("SKU: до 48 латински букви, цифри, тире или долна черта.");
       const packageFields=Object.fromEntries(["weight_kg","packed_length_cm","packed_width_cm","packed_height_cm"].map(k=>[k,f.get(k)?Number(f.get(k)):null]));
       if(Object.values(packageFields).some(v=>v!==null&&(!Number.isFinite(v)||v<=0)))throw Error("Размерите и теглото трябва да са положителни.");
-      const payload = { ...packageFields,...(sku?{sku}:{}),compare_at_price_eur:previous,promo_until:previous===null?null:promoUntil, name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
+      const payload = { extra_category_ids:f.getAll("extra_category_ids").filter(x=>x!==f.get("category_id")), ...packageFields,...(sku?{sku}:{}),compare_at_price_eur:previous,promo_until:previous===null?null:promoUntil, name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
         price_eur: amount, contents:String(f.get("contents")||"").trim(), featured_slot:Number(f.get("featured_slot"))||null, packed_photo:f.get("packed_photo")||null, is_published: publish,
         ...(!id || state.products.find(p=>p.id===id)?.stock_quantity!==stock ? {stock_quantity:stock}:{}) };
       const original=state.products.find(p=>p.id===id);
@@ -996,9 +1012,10 @@ async function uploadImage(productId, file) {
   if (!state.products.some((item) => item.id === productId)) return;
   if (state.busy) return;
   wait(true);
-  const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[file.type];
-  const path = productId + "/" + crypto.randomUUID() + "." + ext;
   try {
+    file=await compressPhoto(file);
+    const ext = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" }[file.type];
+    const path = productId + "/" + crypto.randomUUID() + "." + ext;
     if (Date.now() > state.session.expires_at - 45000) await refresh();
     const result = await adminFetch(base + "/storage/v1/object/gift-product-images/" + path, {
       method: "POST",
@@ -1074,6 +1091,10 @@ function handleClick(event) {
   const button = event.target.closest("button");
   if (!button) return;
   if(state.busy && button.closest("#admin-root, #editor-dialog"))return;
+  if(button.dataset.action==="new-expense")return operations.expenseForm();
+  if(button.dataset.receivePart)return stockPanel.receivePart(button.dataset.receivePart);
+  if(button.dataset.action==="preview-product")return previewProduct();
+  if(button.dataset.deleteExpense){if(!confirm("Изтриване на разхода?"))return;wait(true);return rest("gift_expenses?id=eq."+encodeURIComponent(button.dataset.deleteExpense),"DELETE").then(reload).catch(e=>toast(readableError(e))).finally(()=>wait(false));}
   if(button.dataset.editPart || button.dataset.action==="new-part")return stockPanel.editPart(button.dataset.editPart);
   if(button.dataset.recipe)return stockPanel.editRecipe(button.dataset.recipe);
   if(button.dataset.handleInquiry){wait(true);return rest("gift_inquiries?id=eq."+button.dataset.handleInquiry,"PATCH",{handled:true}).then(reload).catch(e=>toast(readableError(e))).finally(()=>wait(false));}
@@ -1084,7 +1105,7 @@ function handleClick(event) {
   if (button.dataset.action==="new-promo") return dialog("Нов промокод", "ПРОМОКОДОВЕ",
     '<form data-kind="promo">'+formInput("Код","code","","text",true).replace('maxlength="180"','maxlength="40"')+
     formInput("Отстъпка (%)","percent_off","","number",true).replace('min="0" step="any"','min="1" max="100" step="1"')+
-    formInput("Валиден до (по желание)","valid_until","","date")+dialogActions()+'</form>');
+    formInput("Валиден от","valid_from","","date")+formInput("Валиден до (по желание)","valid_until","","date")+formInput("Минимална стойност (€)","min_subtotal_eur",0,"number")+formInput("Лимит използвания (1 = еднократен)","max_uses","","number")+dialogActions()+'</form>');
   if (button.dataset.view) return setView(button.dataset.view);
   if (button.dataset.editProduct) return openProduct(button.dataset.editProduct);
   if (button.dataset.editCategory) return openCategory(button.dataset.editCategory);
@@ -1181,5 +1202,6 @@ for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener
 setInterval(()=>{if(state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}});
 
+monitorErrors("admin");
 initOverlayScroll();
 start();

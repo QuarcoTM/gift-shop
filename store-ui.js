@@ -29,11 +29,13 @@ export function initOffer(config) {
   const date=form.elements.needed_on;
   date.min = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Sofia"}).format(new Date());
   let requestKey=null;
+  const started=Date.now();const trap=document.createElement("input");trap.name="company_website";trap.tabIndex=-1;trap.autocomplete="off";trap.hidden=true;trap.setAttribute("aria-hidden","true");form.append(trap);
   form.addEventListener("input",()=>{requestKey=null;status.textContent=""});
   form.addEventListener("submit",async e=>{
     e.preventDefault();
     if(submit.disabled || !form.reportValidity())return;
     const fields=new FormData(form);
+    if(String(fields.get("company_website")||"").trim()){status.textContent="Запитването не може да бъде изпратено.";return;}
     requestKey ||= crypto.randomUUID();
     submit.disabled=true; status.textContent="Изпращане…";
     try {

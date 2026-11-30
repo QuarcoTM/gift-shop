@@ -1,11 +1,13 @@
+import { sortPrice } from "./operations-ui.js?v=20261130-ops";
+import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130";
-import { gallery, wireGallery, initOffer } from "./store-ui.js?audit=20261130";
+import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130&ops=1";
+import { gallery, wireGallery, initOffer } from "./store-ui.js?audit=20261130&ops=1";
 import { config } from "./site-config.js";
-import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130";
+import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130&ops=1";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
-import { allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130";
+import { allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130&ops=1";
 import { initOfficePicker } from "./office-picker.js?v=20261118-o&audit=20261130";
 
 const $ = (selector) => document.querySelector(selector);
@@ -15,6 +17,7 @@ const params = new URLSearchParams(window.location.search);
 const priceFormatter = new Intl.NumberFormat("bg-BG", { style: "currency", currency: "EUR" });
 const CART_KEY = "zausmivka_cart_v1";
 const FAVORITES_KEY = "zausmivka_favorites_v1";
+const RECENT_KEY="zausmivka_recent_v1";
 const groups = {
   koleda: { label: "Коледа", title: "Коледа с <em>повече сърце.</em>", subtitle: "Празнични подаръци за незабравими моменти." },
   bebe: { label: "За бебе", title: "За най-малките <em>с обич.</em>", subtitle: "Нежни подаръци за първите специални моменти." },
@@ -26,7 +29,7 @@ const data = {
   categories: [],
   products: [],
   filter: validFilter(params.get("category") || (params.get("favorites") === "1" ? "favorites" : "all")),
-  budget: "", catalogState: "loading",
+  budget: "", sort:"", catalogState: "loading",
   search: params.get("q") || "",
   favorites: new Set((allowsStorage("functional") ? loadSaved(FAVORITES_KEY) : []).filter((x) => typeof x === "string")),
   cart: (allowsStorage("necessary") ? loadSaved(CART_KEY) : []).filter((x) => x && typeof x.id === "string" && Number.isInteger(x.qty) && x.qty > 0).slice(0, 100)
@@ -37,7 +40,7 @@ function loadSaved(key) {
   catch { return []; }
 }
 function save(key, items) {
-  const category = key === FAVORITES_KEY ? "functional" : "necessary";
+  const category = key === FAVORITES_KEY || key===RECENT_KEY ? "functional" : "necessary";
   if (!allowsStorage(category)) return; // Never persist before the visitor chooses.
   try { localStorage.setItem(key, JSON.stringify(items)); }
   catch { /* Browser storage may be disabled. */ }
@@ -185,9 +188,9 @@ function toggleFavorite(id) {
 }
 function catalogProducts() {
   let items = [...data.products];
-  if (page === "collection") items = items.filter((item) => item.group === data.filter);
+  if (page === "collection") items = items.filter((item) => item.group === data.filter || item.extraGroups?.includes(data.filter));
   else if (page !== "home" && data.filter !== "all") {
-    items = items.filter((item) => data.filter === "favorites" ? data.favorites.has(item.id) : item.group === data.filter);
+    items = items.filter((item) => data.filter === "favorites" ? data.favorites.has(item.id) : item.group === data.filter || item.extraGroups?.includes(data.filter));
   }
   if (data.search.trim()) {
     const term = data.search.trim().toLocaleLowerCase("bg-BG");
@@ -200,7 +203,7 @@ function catalogProducts() {
     const [low,high]=data.budget.split("|").map(Number);
     items=items.filter(p=>p.price_eur>=low && p.price_eur<=high);
   }
-  return items;
+  return sortPrice(items,data.sort);
 }
 let publishedProducts=new Set();
 const productLink=id=>publishedProducts.has(id) ? "./p/"+encodeURIComponent(id)+"/" : "./product/?id="+encodeURIComponent(id);
@@ -394,6 +397,12 @@ function renderProduct() {
     '</div>';
   wireGallery(wrapper);
   setupShare(wrapper,item);
+  if(allowsStorage("functional")){
+    const previous=loadSaved(RECENT_KEY).filter(id=>id!==item.id).slice(0,8);
+    save(RECENT_KEY,[item.id,...previous].slice(0,9));
+    const recent=previous.map(productById).filter(Boolean).slice(0,4);
+    if(recent.length)wrapper.insertAdjacentHTML("beforeend",'<section class="related-gifts"><h2>Последно разглеждани подаръци</h2><div class="related-grid">'+recent.map(productCard).join("")+'</div></section>');
+  }
   const related=data.products.filter(p=>p.id!==item.id&&p.stock_quantity>0).sort((a,b)=>Number(b.group===item.group)-Number(a.group===item.group)||Number(Boolean(b.featured_slot))-Number(Boolean(a.featured_slot))).slice(0,4);
   if(related.length)wrapper.insertAdjacentHTML("beforeend",'<section class="related-gifts"><h2>Още подаръци за теб</h2><div class="related-grid">'+related.map(productCard).join("")+'</div></section>');
 }
@@ -438,7 +447,7 @@ let appliedPromo = null;
 let checkingPromo = false;
 
 function cartPayable() {
-  return discountedAmount(cartSubtotal(), appliedPromo?.percent_off);
+  return discountedAmount(cartSubtotal(), cartSubtotal()>=Number(appliedPromo?.min_subtotal_eur||0)?appliedPromo?.percent_off:0);
 }
 let setPromo;
 function checkoutAction() {
@@ -473,7 +482,7 @@ function checkoutReview() {
     return '<div class="checkout-review-line"><span>'+escapeHTML(entry.qty===1 ? product.name : product.name+" × "+entry.qty)+'</span><strong>'+
       escapeHTML(price(product.price_eur*entry.qty))+'</strong></div>';
   }).join("");
-  renderPromoDiscount(cartSubtotal(), appliedPromo, price);
+  renderPromoDiscount(cartSubtotal(), cartSubtotal()>=Number(appliedPromo?.min_subtotal_eur||0)?appliedPromo:null, price);
   const total=$("#checkout-review-total");
   if (total) total.textContent=price(cartPayable());
 }
@@ -511,6 +520,7 @@ function setupCheckout() {
     $(".cart-page")?.scrollIntoView({block:"start",behavior:"smooth"});
   });
   if ($("#promo-form")) setPromo = setupPromo({
+    getGross:cartSubtotal,
     savedCode: allowsStorage("necessary") && data.cart.length ? loadSaved(PROMO_KEY)[0] : null,
     isBusy: () => checkoutBusy,
     onChecking(value) { checkingPromo=value; checkoutAction(); },
@@ -540,6 +550,7 @@ function setupCheckout() {
     if (data.catalogState!=="ready" || !data.cart.length || !data.cart.every(entry=>productById(entry.id)?.stock_quantity>=entry.qty)){
       checkoutError("Количката се промени. Провери продуктите преди изпращане.");return;
     }
+    if(appliedPromo&&cartSubtotal()<Number(appliedPromo.min_subtotal_eur||0)){setPromo(null,"Минималната сума за промокода не е достигната.");checkoutError("Провери новата сума и потвърди отново.");return;}
     checkoutBusy=true;
     const button=$("#checkout-submit");
     if (button) {button.disabled=true;button.textContent="Изпращане…";}
@@ -639,6 +650,8 @@ function configureContact(value=config.contactEmail) {
 }
 function initUI() {
   initOverlayScroll();
+  monitorErrors("store");
+  const toolbar=$(".catalog-toolbar");if(toolbar&&(page==="products"||page==="collection")){const label=document.createElement("label");label.className="budget-control sort-control";label.innerHTML='Подреди <select aria-label="Подреди по цена"><option value="">По подразбиране</option><option value="asc">Цена: ниска към висока</option><option value="desc">Цена: висока към ниска</option></select>';toolbar.prepend(label);label.querySelector("select").onchange=e=>{data.sort=e.target.value;renderCatalog()};}
   // The <base> element on clean directory URLs changes fragment resolution.
   // Keep the accessible skip link on the current page, including its query.
   const skip = $(".skip-link");
@@ -747,7 +760,7 @@ async function loadCatalogOnce() {
   try {
     const [categories, products, images, capacities, publication] = await Promise.all([
       catalogRows("gift_categories?select=id,name,slug,description&is_active=eq.true&order=sort_order.asc,id.asc",250),
-      catalogRows("gift_products?select=id,name,slug,description,price_eur,stock_quantity,category_id,is_published,contents,featured_slot,packed_photo,sku,compare_at_price_eur,promo_until&is_published=eq.true&order=created_at.desc,id.asc",100),
+      catalogRows("gift_products?select=id,name,slug,description,price_eur,stock_quantity,category_id,is_published,contents,featured_slot,packed_photo,sku,compare_at_price_eur,promo_until,extra_category_ids&is_published=eq.true&order=created_at.desc,id.asc",100),
       catalogRows("gift_product_images?select=id,product_id,image_url,alt_text,sort_order&order=sort_order.asc,id.asc",500),
       catalogRows("rpc/gift_store_capacity?order=product_id.asc",500),
       boundedFetch(new URL("./store-publication.json",document.baseURI),{cache:"no-cache"}).then(r=>r.json()).catch(()=>({}))
@@ -772,6 +785,7 @@ async function loadCatalogOnce() {
         category: catById.get(item.category_id) || null
       };
       product.group = productGroup(product);
+      product.extraGroups=(item.extra_category_ids||[]).map(id=>catById.get(id)?.slug).filter(Boolean);
       return product;
     });
     configureMerchandising();
@@ -798,6 +812,7 @@ window.addEventListener("zausmivka:consentchange", (event) => {
     if (!data.cart.length && stored.length) data.cart = stored.slice(0, 100);
     save(CART_KEY, data.cart);
   }
+  if (!event.detail.functional&&page==="product")renderProduct();
   if (event.detail.functional) {
     const stored = loadSaved(FAVORITES_KEY).filter((id) => typeof id === "string");
     for (const id of stored) data.favorites.add(id);
