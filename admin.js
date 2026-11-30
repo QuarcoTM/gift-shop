@@ -1,3 +1,5 @@
+import {SOURCES,summarizeSources} from "./traffic-source.js?v=20261130";
+import {assemblyEligible,buildAssemblyBatch} from "./assembly-batch.js?v=20261130";
 import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
@@ -19,7 +21,7 @@ const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => escapes[c]);
 const statuses = { pending: "Нова", confirmed: "Потвърдена", preparing: "Подготовка", shipped: "Изпратена", delivered: "Доставена", cancelled: "Отказана" };
 const pages = { notices:"Известия", promos:"Промокодове", stock:"Компоненти", inquiries:"Запитвания", dashboard: "Общ преглед", products: "Продукти", categories: "Колекции", orders: "Поръчки", analytics: "Статистика", campaigns: "Празнична визия", branding: "Бранд материали", settings: "Настройки" };
-const state = { promos:[], components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: new URLSearchParams(location.search).get("view")==="promos" ? "promos" : "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", orderPage: 0, busy: false };
+const state = { promos:[], components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: new URLSearchParams(location.search).get("view")==="promos" ? "promos" : "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", orderPage: 0, assemblySelection:new Set(), busy: false };
 let toastTimer = null;
 
 function safeImage(url) {
@@ -67,6 +69,7 @@ function saveSession(session) {
 }
 function clearSession() {
   state.session = null;
+  state.assemblySelection.clear();
   try { sessionStorage.removeItem(STORE_KEY); } catch { /* ignore */ }
 }
 async function tokenRequest(grant, payload) {
@@ -211,14 +214,15 @@ async function loadAll() {
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
     "gift_components?select=*&order=name,id.asc","gift_recipes?select=*&order=product_id.asc,component_id.asc","gift_inquiries?select=*&order=created_at.desc,id.asc",
-    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses,amount_off_eur,category_id&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60"
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses,amount_off_eur,category_id&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60", "gift_source_analytics?select=*&order=day.desc,traffic_source.asc&day=gte."+dailyDates(30)[0]
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
-  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,receipts,expenses,healthChecks,clientErrors,contactEmail:shopSettings?.[0]?.contact_email||""});
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors, sourceStats] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
+  Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,receipts,expenses,healthChecks,clientErrors,sourceStats,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.categories = categories || [];
   state.products = products || [];
   state.images = images || [];
   state.orders = orders || [];
+  state.assemblySelection=new Set([...state.assemblySelection].filter(id=>state.orders.some(o=>o.id===id&&assemblyEligible(o))));
   state.orderItems = orderItems || [];
   state.dailyStats = dailyStats || [];
   state.pageStats = pageStats || [];
@@ -405,9 +409,9 @@ function orderList() {
   const visible=filtered.slice(state.orderPage*pageSize,(state.orderPage+1)*pageSize);
   return (filtered.length ?
     '<div class="table-scroll"><table class="data-table order-table"><thead><tr>' +
-    '<th>ПОРЪЧКА</th><th>КЛИЕНТ</th><th>ДОСТАВКА</th><th>СУМА ЗА ПРОДУКТИ</th><th>СТАТУС</th><th></th>' +
+    '<th>СГЛОБ.</th><th>ПОРЪЧКА</th><th>КЛИЕНТ</th><th>ДОСТАВКА</th><th>СУМА ЗА ПРОДУКТИ</th><th>СТАТУС</th><th></th>' +
     '</tr></thead><tbody>' + visible.map(o=>
-      '<tr><td><strong>' + esc(orderCode(o)) + '</strong><small>' + esc(date(o.created_at)) + '</small></td>' +
+      '<tr><td>'+(assemblyEligible(o)?'<input type="checkbox" class="assembly-select" data-assembly-id="'+esc(o.id)+'" aria-label="Избери '+esc(orderCode(o))+' за сглобяване" '+(state.assemblySelection.has(o.id)?"checked":"")+'>':"—")+'</td><td><strong>' + esc(orderCode(o)) + '</strong><small>' + esc(date(o.created_at)) + '</small></td>' +
       '<td><strong>' + esc(o.customer_name) + '</strong><small>' + esc(o.customer_phone) + '</small><small>' + esc(o.customer_email || "—") + '</small></td>' +
       '<td>' + esc(o.delivery_courier==="econt" ? "Еконт" : o.delivery_courier==="speedy" ? "Спиди" : "Куриер") +
       '<small>' + esc(o.delivery_city || "—") + (o.waybill_number ? ' · ' + esc(o.waybill_number) : '') + '</small></td>' +
@@ -447,7 +451,23 @@ function orders() {
     '<option value="' + value + '"' + (state.orderFilter===value ? ' selected' : '') +
     '>' + label + '</option>').join("") + '</select>' +
     '<button type="button" class="secondary-button order-refresh" data-action="refresh-orders">Обнови</button></div>' +
-    '<section class="data-panel" id="orders-data-panel">' + orderList() + '</section>';
+    '<div class="assembly-toolbar"><span id="assembly-count" aria-live="polite">Избрани: '+state.assemblySelection.size+'</span><button type="button" class="secondary-button" data-action="assembly-filtered">Избери за подготовка от филтъра</button><button type="button" class="secondary-button" data-action="assembly-clear">Изчисти</button><button type="button" class="primary-button" data-action="assembly-open" '+(state.assemblySelection.size?"":"disabled")+'>Общ списък за сглобяване</button></div><section class="data-panel" id="orders-data-panel">' + orderList() + '</section>';
+}
+function sourceReport(){
+ const rows=summarizeSources(state.sourceStats,dailyDates(30)[0]),total=rows.reduce((n,r)=>n+r.sessions,0);
+ return '<section class="panel ops-panel"><h2>Източници на посещения</h2><p>Последните 30 календарни дни · първи източник в сесията. Сбор по дни, само при разрешена статистика. Старите посещения са „Неустановен“.</p>'+(rows.length?'<div class="table-scroll"><table class="data-table"><thead><tr><th>Източник</th><th>Сесии</th><th>Преглеждания</th><th>Дял</th></tr></thead><tbody>'+rows.map(r=>'<tr><td>'+esc(SOURCES[r.source])+'</td><td>'+number(r.sessions)+'</td><td>'+number(r.views)+'</td><td>'+new Intl.NumberFormat("bg-BG",{style:"percent",maximumFractionDigits:1}).format(total?r.sessions/total:0)+'</td></tr>').join("")+'</tbody></table></div>':"<p>Все още няма данни за посещения.</p>")+'</section>';
+}
+function updateAssemblySelection(redraw=false){
+ if($("#assembly-count"))$("#assembly-count").textContent="Избрани: "+state.assemblySelection.size;
+ const btn=$('[data-action="assembly-open"]');if(btn)btn.disabled=!state.assemblySelection.size;
+ if(redraw&&$("#orders-data-panel"))$("#orders-data-panel").innerHTML=orderList();
+}
+function openAssemblyBatch(){
+ const batch=buildAssemblyBatch(state.orders,state.orderItems,state.assemblySelection);
+ if(!batch.orders.length){toast("Избери потвърдени поръчки или поръчки в подготовка.");return;}
+ const warning=batch.missing.length?'<div class="note-box"><strong>Непълен списък</strong><p>Провери състава за: '+batch.missing.map(esc).join(", ")+'. Не използвай списъка като окончателен, докато не провериш тези артикули.</p></div>':"";
+ const products='<div class="table-scroll"><table class="data-table"><thead><tr><th>Подарък</th><th>Бройки</th></tr></thead><tbody>'+batch.products.map(p=>'<tr><td>'+esc(p.name)+'</td><td>'+number(p.units)+'</td></tr>').join("")+'</tbody></table></div>';
+ dialog("Общ списък за сглобяване","ПОРЪЧКИ",'<section class="ops-panel assembly-batch"><p>'+batch.orders.length+' поръчки · '+batch.products.reduce((n,p)=>n+p.units,0)+' подаръка</p><p>'+batch.orders.map(o=>esc(orderCode(o))).join(", ")+'</p>'+warning+'<h3>Подаръци</h3>'+products+'<h3>Общо компоненти</h3>'+ (batch.parts.length?batch.parts.map(p=>'<label class="ops-check"><input type="checkbox"> '+esc(p.units+" × "+p.name)+'</label>').join(""):"<p>Няма записани компоненти.</p>")+'<p>Отметките са само в този прозорец. Не се променят наличности или статуси.</p></section>');
 }
 function salesReport() {
   const month=localDay().slice(0,7); const rows=(state.salesDaily||[]).filter(r=>r.day.startsWith(month));
@@ -497,7 +517,7 @@ function analytics() {
     ).join('') : blank("⌁","Все още няма посещения","Статистиката ще започне да се попълва след като посетителите дадат съгласие.")) +
     '</section></div>';
   html += '<p class="analytics-disclaimer">Стойностите са от момента на включване на аналитиката, не са исторически данни. „Уникални сесии“ не означава точен брой отделни хора. Посетителите без съгласие не се броят; автоматичният трафик също може да повлияе.</p>';
-  return salesReport()+operations.expenses()+html;
+  return salesReport()+operations.expenses()+sourceReport()+html;
 }
 function promoToday() {
   return new Intl.DateTimeFormat("sv-SE", {timeZone:"Europe/Sofia"}).format(new Date());
@@ -1110,6 +1130,9 @@ function handleClick(event) {
   if (button.dataset.view) return setView(button.dataset.view);
   if (button.dataset.editProduct) return openProduct(button.dataset.editProduct);
   if (button.dataset.editCategory) return openCategory(button.dataset.editCategory);
+  if(button.dataset.action==="assembly-filtered"){for(const o of filteredOrders())if(assemblyEligible(o))state.assemblySelection.add(o.id);updateAssemblySelection(true);return;}
+  if(button.dataset.action==="assembly-clear"){state.assemblySelection.clear();updateAssemblySelection(true);return;}
+  if(button.dataset.action==="assembly-open")return openAssemblyBatch();
   if (button.dataset.orderPage) {state.orderPage+=Number(button.dataset.orderPage);$("#orders-data-panel").innerHTML=orderList();return;}
   if (button.dataset.order) return openOrder(button.dataset.order);
   if (button.dataset.orderCopy) return copyOrderDelivery(button.dataset.orderCopy);
@@ -1177,6 +1200,7 @@ $("#editor-dialog").addEventListener("submit", (event) => {
   else if (event.target.matches("form[data-kind]")) { event.preventDefault(); saveForm(event.target); }
 });
 document.addEventListener("change", (event) => {
+  if(event.target.matches("[data-assembly-id]")){const id=event.target.dataset.assemblyId;if(event.target.checked&&state.orders.some(o=>o.id===id&&assemblyEligible(o)))state.assemblySelection.add(id);else state.assemblySelection.delete(id);updateAssemblySelection();return;}
   if (event.target.id === "order-filter") {
     state.orderFilter = event.target.value;state.orderPage=0;
     $("#orders-data-panel").innerHTML = orderList();

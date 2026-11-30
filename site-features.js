@@ -1,13 +1,14 @@
+import {sessionSource} from "./traffic-source.js?v=20261130";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { config } from "./site-config.js";
 import { CAMPAIGNS, campaignOf } from "./campaigns.js?v=20261119-new-year";
-import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130&ops=1";
+import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130&ops=1&source=1";
 
 const API = String(config.supabaseUrl || "").replace(/\/+$/, "");
 const KEY = config.supabasePublishableKey;
 const SESSION_KEY = "zausmivka_analytics_session_v1";
 const CAMPAIGN_CHANNEL = "zausmivka-campaign-updates-v1";
-const PAGES = new Set(["/","/products/","/collections/","/collection/","/product/","/cart/","/about/","/bulk/","/contact/","/cookies/"]);
+const PAGES = new Set(["/","/products/","/collections/","/collection/","/product/","/cart/","/about/","/bulk/","/contact/"]);
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
 const setText = (selector, value) => { const el = $(selector); if (el && !el.querySelector?.("[data-season-content]")) el.textContent = value; };
@@ -18,6 +19,7 @@ let campaignRevision = 0;
 function sitePath() {
   const relative = window.location.pathname.replace(/^\/gift-shop\/?/, "/");
   if (!relative || relative === "/index.html") return "/";
+  if(/^\/p\/[a-f0-9-]{36}\/?$/i.test(relative))return "/product/";
   const normalized = relative.endsWith("/") ? relative : relative + "/";
   return PAGES.has(normalized) ? normalized : "";
 }
@@ -162,7 +164,7 @@ async function recordVisit() {
   const result = await boundedFetch(API + "/rest/v1/gift_visit_events", {
     method: "POST",
     headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
-    body: JSON.stringify({ session_id: sessionId(), page_path: path }),
+    body: JSON.stringify({ session_id: sessionId(), page_path: path, traffic_source: sessionSource(window.sessionStorage,location.href,document.referrer) }),
     keepalive: true
   });
   if (!result.ok) throw Error("Analytics HTTP " + result.status);

@@ -57,7 +57,7 @@ function saveChoice(options) {
     if (!prefs.functional) {localStorage.removeItem(FAVORITES_KEY);localStorage.removeItem("zausmivka_recent_v1");}
   } catch { /* No persistent choice when storage is unavailable. */ }
   if (!prefs.analytics) {
-    try { sessionStorage.removeItem(ANALYTICS_SESSION_KEY); } catch { /* blocked */ }
+    try { sessionStorage.removeItem(ANALYTICS_SESSION_KEY); sessionStorage.removeItem("zausmivka_analytics_source_v1"); } catch { /* blocked */ }
   }
   window.dispatchEvent(new CustomEvent("zausmivka:consentchange", {
     detail: { ...prefs, previous: old }
