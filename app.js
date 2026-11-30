@@ -279,7 +279,7 @@ function wireSearch(input){
  input.addEventListener("keydown",event=>{
   if(event.key==="Escape"){renderSuggestions(false);return}
   const rows=[...list.children];if(list.hidden||!rows.length)return;
-  if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();suggestionIndex=(suggestionIndex+(event.key==="ArrowDown"?1:-1)+rows.length)%rows.length;rows.forEach((r,i)=>r.setAttribute("aria-selected",String(i===suggestionIndex)));input.setAttribute("aria-activedescendant",rows[suggestionIndex].id);}
+  if(event.key==="ArrowDown"||event.key==="ArrowUp"){event.preventDefault();suggestionIndex=suggestionIndex<0?(event.key==="ArrowDown"?0:rows.length-1):(suggestionIndex+(event.key==="ArrowDown"?1:-1)+rows.length)%rows.length;rows.forEach((r,i)=>r.setAttribute("aria-selected",String(i===suggestionIndex)));input.setAttribute("aria-activedescendant",rows[suggestionIndex].id);}
   else if(event.key==="Enter"&&suggestionIndex>=0){event.preventDefault();rows[suggestionIndex].querySelector("a").click();}
  });
  document.addEventListener("click",event=>{if(!input.closest(".catalog-search").contains(event.target))renderSuggestions(false);});
@@ -422,9 +422,9 @@ function renderProduct() {
   if (page !== "product") return;
   const wrapper = $("#product-page-content");
   if (!wrapper) return;
-  $("#sticky-purchase")?.remove();
+  stickyPurchase(null);
   const item = productById(document.body.dataset.productId || params.get("id"));
-  if (!item && data.catalogState!=="ready") {
+  if (data.catalogState!=="ready") {
     wrapper.innerHTML=data.catalogState==="error"?'<div class="catalog-empty"><h2>Комплектът не се зареди.</h2><p>Провери връзката си.</p><button class="button button-dark" data-retry>Опитай отново</button></div>':'<div class="shop-skeleton"><div class="skeleton-photo"></div></div><div class="shop-skeleton" role="status">Зареждаме комплекта…<div class="skeleton-line"></div><div class="skeleton-line short"></div><div class="skeleton-line"></div></div>';
     return;
   }
@@ -697,7 +697,7 @@ function configureContact(value=config.contactEmail) {
   const email = String(value || "").trim();
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
   const block=$("[data-contact-address]");
-  if(block){block.hidden=false;block.innerHTML='<a href="mailto:'+escapeHTML(email)+'">'+escapeHTML(email)+'</a>'}
+  if(block){block.hidden=false;const pending=$("[data-contact-pending]");if(pending)pending.hidden=true;block.innerHTML='<a href="mailto:'+escapeHTML(email)+'">'+escapeHTML(email)+'</a>'}
   const link = $("#public-email");
   if (!link) return;
   link.href = "mailto:" + email;
@@ -816,7 +816,7 @@ function loadCatalog(){
 }
 async function loadCatalogOnce() {
   data.catalogState="loading";renderCatalog();renderCart();renderProduct();checkoutAction();
-  if (!config.supabaseUrl || !config.supabasePublishableKey){data.catalogState="error";renderCatalog();renderCart();return;}
+  if (!config.supabaseUrl || !config.supabasePublishableKey){data.catalogState="error";renderCatalog();renderCart();renderProduct();return;}
   try {
     const [categories, products, images, capacities, publication] = await Promise.all([
       catalogRows("gift_categories?select=id,name,slug,description&is_active=eq.true&order=sort_order.asc,id.asc",250),

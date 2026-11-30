@@ -48,6 +48,7 @@ async function checks(){
    await view(name);
    check(document.documentElement.scrollWidth<=window.innerWidth+1,name+" horizontal page overflow: "+document.documentElement.scrollWidth+"/"+window.innerWidth);
   }
+  await view("settings");$("[data-action=edit-socials]").click();check($("form[data-kind=socials]")&&$("#field-facebook_url"),"social profile settings");$("#dialog-close").click();
   await view("notices");check($("#workspace-content").textContent.includes("Ниски наличности")&&$("#workspace-content").textContent.includes("Кутия"),"notices");
   await view("stock");check($("#workspace-content").textContent.includes("Стойност на склада")&&$("#workspace-content").textContent.includes("Тест доставчик"),"warehouse");$("[data-receive-part]").click();check($("form[data-kind=receipt]"),"receive dialog");
   function checkBulk(form){form.elements.units.value="17";form.querySelector('[name=cost_mode][value=total]').click();form.elements.purchase_amount.value="16";form.elements.purchase_amount.dispatchEvent(new Event("input",{bubbles:true}));check(form.querySelector("[data-purchase-result]").textContent.includes("0,94117647")&&form.querySelector("[data-purchase-result]").textContent.includes("16,00"),"bulk cost preview");check(form.checkValidity(),"bulk valid");}

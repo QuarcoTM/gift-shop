@@ -21,7 +21,7 @@ export function productPage(template,p,origin) {
     .replace(/<link rel="canonical" href="[^"]+"/,()=>'<link rel="canonical" href="'+escape(url)+'"')
     .replace(/<meta property="og:[^"]+"[^>]+>\s*/g,"")
     .replace(/<meta name="description"[^>]+>/,()=>'<meta name="description" content="'+description+'" />\n'+
-      Object.entries({"og:type":"product","og:title":title,"og:description":description,"og:url":escape(url),...(image?{"og:image":escape(image.image_url)}:{})})
+      Object.entries({"og:type":"product","og:title":title,"og:description":description,"og:url":escape(url),"og:site_name":"За усмивка.","og:image":escape(image?image.image_url:new URL("assets/brand/za-usmivka-main.png",origin).href)})
         .map(([key,value])=>'<meta property="'+key+'" content="'+value+'">').join("\n"));
 }
 async function rows(query) {

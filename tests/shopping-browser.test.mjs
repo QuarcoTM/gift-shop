@@ -15,6 +15,7 @@ function fixtures(id){
  window.fetch=async(url,options)=>{
    const u=String(url);let data=[];
    if(u.includes("gift_shop_settings?select=active_campaign"))data=[{active_campaign:"easter"}];
+   if(u.includes("gift_shop_settings?select=contact_email"))data=[{contact_email:"test@example.invalid",facebook_url:"https://www.facebook.com/example",instagram_url:"https://www.instagram.com/example/",tiktok_url:""}];
    if(u.includes("gift_products?"))data=products;
    if(u.includes("gift_categories?"))data=[{id:"cat",name:"Коледа",slug:"koleda"},{id:"extra",name:"Допълнителна",slug:"extra-test"}];
    if(u.includes("gift_product_images?"))data=images;
@@ -34,12 +35,14 @@ async function checks(id){
      $("[data-enlarge='1']").click();check($("dialog.gift-lightbox").open,"zoom");
      $(".gift-lightbox button").click();check(!$(".gift-lightbox").open,"close");
      check($(".product-page-details li").textContent.includes("Чаша"),"contents");
-     check($(".product-page-buttons").textContent.includes("Сподели"),"share");
+     check($(".product-page-buttons").textContent.includes("Сподели"),"share");check($("#sticky-purchase")&&$("#sticky-purchase").hidden,"sticky bar starts hidden");
      if(new URLSearchParams(location.search).has("recent-test")){check(Array.from(document.querySelectorAll(".related-gifts")).some(x=>x.textContent.includes("Последно разглеждани")&&x.textContent.includes("Комплект 2")),"recent gifts visible");check(JSON.parse(localStorage.getItem("zausmivka_recent_v1"))[0]===id,"recent gift persisted");$("#result").textContent="CHECK_OK";return;}
      check(localStorage.getItem("zausmivka_recent_v1")===null,"no history without consent");
    } else if(page==="products"){
      check(all(".product-card").length===2,"catalog");
-     $("[data-filter=extra-test]").click();check(all(".product-card").length===1&&$("#product-grid").textContent.includes("Комплект 1"),"additional collection");$("[data-filter=all]").click();check(all(".product-card").length===2,"return to all");
+     check($("[data-filter=extra-test]").textContent.includes("(1)"),"filter count");
+     const search=$("#catalog-search");search.value="Комп";search.dispatchEvent(new Event("input"));check(!$("#search-suggestions").hidden&&$("#search-suggestions").children.length===2&&!$("#search-suggestions img"),"text-only autocomplete");check($("[data-clear-filter=search]"),"search chip");$("[data-clear-filter=search]").click();check(search.value===""&&$("#search-suggestions").hidden,"clear search chip");
+     $("[data-filter=extra-test]").click();check(all(".product-card").length===1&&$("#product-grid").textContent.includes("Комплект 1")&&$("[data-clear-filter=category]"),"additional collection");$("[data-filter=all]").click();check(all(".product-card").length===2,"return to all");
      const sort=$(".sort-control select");check(sort,"price sort exists");sort.value="asc";sort.dispatchEvent(new Event("change",{bubbles:true}));const asc=all(".product-card").map(x=>x.querySelector(".price").textContent).join("|");sort.value="desc";sort.dispatchEvent(new Event("change",{bubbles:true}));check(asc!==all(".product-card").map(x=>x.querySelector(".price").textContent).join("|"),"price order");sort.value="";sort.dispatchEvent(new Event("change",{bubbles:true}));
      const select=$("#budget-filter");select.selectedIndex=1;select.dispatchEvent(new Event("change"));
      check(all(".product-card").length===1,"budget");
@@ -87,6 +90,7 @@ async function checks(id){
    if(["home","products","product"].includes(page)){
      const button=$("[data-add]");
      button.focus();button.click();
+     check($("#cart-count").textContent==="1","live cart counter");
      const panel=$("#added-gift");
      check(panel.open && panel.querySelector("[data-added-name]").textContent==="Комплект 1","added dialog");
      check(panel.querySelector(".added-photo img") && panel.querySelector("[data-added-quantity]").textContent.startsWith("1 бр."),"quantity and photo");
