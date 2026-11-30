@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Independent Bulgarian boutique gift shop storefront",
   "scripts": {
-    "check": "node --check traffic-source.js && node --check assembly-batch.js && node --check operations-ui.js && node --check health-client.js && node --check network.js && node --check overlay-scroll.js && node --check app.js && node --check order-management.js && node --check site-config.js && node --check site-features.js && node --check cookie-consent.js && node --check campaigns.js && node --check admin.js && node --test",
+    "check": "node --check shop-polish.js && node --check traffic-source.js && node --check assembly-batch.js && node --check operations-ui.js && node --check health-client.js && node --check network.js && node --check overlay-scroll.js && node --check app.js && node --check order-management.js && node --check site-config.js && node --check site-features.js && node --check cookie-consent.js && node --check campaigns.js && node --check admin.js && node --test",
     "test": "node --test"
   },
   "engines": {

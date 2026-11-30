@@ -1,3 +1,4 @@
+import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261130";
 import {SOURCES,summarizeSources} from "./traffic-source.js?v=20261130";
 import {assemblyEligible,buildAssemblyBatch} from "./assembly-batch.js?v=20261130";
 import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk&links=1";
@@ -212,12 +213,13 @@ async function loadAll() {
     "gift_order_items?select=*&order=created_at.desc,id.asc",
     "gift_daily_analytics?select=day,pageviews,unique_sessions&order=day.desc&limit=90",
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
-    "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
+    "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email,facebook_url,instagram_url,tiktok_url&id=eq.main&limit=1",
     "gift_components?select=*&order=name,id.asc","gift_recipes?select=*&order=product_id.asc,component_id.asc","gift_inquiries?select=*&order=created_at.desc,id.asc",
     "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses,amount_off_eur,category_id&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60", "gift_source_analytics?select=*&order=day.desc,traffic_source.asc&day=gte."+dailyDates(30)[0]
   ];
   const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors, sourceStats] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
   Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,receipts,expenses,healthChecks,clientErrors,sourceStats,contactEmail:shopSettings?.[0]?.contact_email||""});
+  state.socials=shopSettings?.[0]||{};
   state.categories = categories || [];
   state.products = products || [];
   state.images = images || [];
@@ -571,7 +573,7 @@ async function togglePromo(id, enable, validUntil) {
 
 async function removePromo(id) {
   const promo = state.promos.find(row => row.id === id);
-  if (state.busy || !promo || !window.confirm("Изтриване на промокод „"+promo.code+"“?")) return;
+  if (state.busy || !promo || !await confirmDialog("Изтриване на промокод „"+promo.code+"“?")) return;
   wait(true);
   try {
     await rest("gift_promo_codes?id=eq."+encodeURIComponent(id),"DELETE");
@@ -646,7 +648,7 @@ function mailSummary() {
 function settings() {
   const email = state.session?.user?.email || "—";
   return heading("ПРЕДПОЧИТАНИЯ", "Настройки", "Основна информация за управлението и сигурността на магазина.") +
-    '<div class="settings-grid"><article class="settings-card"><h3>Публичен имейл</h3><p>'+esc(state.contactEmail||"Все още не е въведен.")+'</p><button class="secondary-button" data-action="edit-contact">Редактирай</button></article><article class="settings-card"><span class="overline">АДМИНИСТРАТОР</span><h3>Достъп до панела</h3><p>Вписан профил: <strong>' +
+    '<div class="settings-grid"><article class="settings-card"><h3>Социални мрежи</h3><p>'+Object.entries(SOCIALS).map(([key,label])=>esc(label)+': '+(state.socials?.[key]?"Настроен":"Не е въведен")).join("<br>")+'</p><button class="secondary-button" data-action="edit-socials">Редактирай</button></article><article class="settings-card"><h3>Публичен имейл</h3><p>'+esc(state.contactEmail||"Все още не е въведен.")+'</p><button class="secondary-button" data-action="edit-contact">Редактирай</button></article><article class="settings-card"><span class="overline">АДМИНИСТРАТОР</span><h3>Достъп до панела</h3><p>Вписан профил: <strong>' +
     esc(email) + '</strong>. Достъпът се проверява в Supabase. След активиране на двуфакторна защита тя е задължителна и на сървъра.</p><p>'+ (verifiedTotp() ? "Двуфакторната защита е активна." : '<button type="button" class="secondary-button" data-action="setup-mfa">Активирай 2FA</button>')+'</p></article>'+mailSummary()+ '<article class="settings-card"><h3>Куриерски интеграции</h3><p>Тегло и размери се въвеждат при продуктите. Автоматичните тарифи и товарителници изискват търговски акаунти и данни за подателя. Дотогава обработката остава ръчна.</p><p><a href="https://www.speedy.bg/bg/track-shipment" target="_blank" rel="noopener">Спиди</a> · <a href="https://ee.econt.com/" target="_blank" rel="noopener">Еконт</a></p></article>' +
     '<article class="settings-card"><span class="overline">КАТАЛОГ</span><h3>Снимки и продукти</h3><p>Снимките се съхраняват в отделно хранилище за магазина. Непубликуваните продукти не се виждат от посетителите.</p></article>' +
     '<article class="settings-card"><span class="overline">ПОРЪЧКИ</span><h3>Приемане на заявки</h3><p>Статус: <strong>' + (state.checkoutEnabled ? 'Активно' : 'Неактивно') + '</strong>. Сървърната проверка на цена и наличност, резервация на бройки и наложен платеж са изградени. Приемането остава изключено до публикуване на данните за търговеца и условията за доставка. Потвърждение по имейл се изпраща при настроена служебна поща.</p></article>' +
@@ -916,7 +918,8 @@ async function submitOrderAction(form) {
     restore_stock:"Потвърждаваш ли, че продуктите са годни за продажба? Бройките ще се добавят точно веднъж.",
     return_refunded:"Парите действително ли са възстановени? Това не извършва автоматично плащане."
   };
-  if(confirmMessages[action]&&!window.confirm(confirmMessages[action]))return;
+  if(confirmMessages[action]&&!await confirmDialog(confirmMessages[action]))return;
+  if(state.busy)return;
   wait(true);
   try{
     await rest("rpc/gift_admin_order_action","POST",payload);
@@ -976,6 +979,7 @@ async function saveForm(form) {
       $("#editor-dialog").close();
       await loadAll(); render(); toast("Промокодът е създаден."); return;
     }
+    if(kind==="socials"){const values={};for(const key of Object.keys(SOCIALS)){const raw=String(f.get(key)||"").trim();values[key]=socialUrl(key,raw);if(raw&&!values[key])throw Error("Невалиден адрес за "+SOCIALS[key]);}const rows=await rest("gift_shop_settings?id=eq.main","PATCH",values);if(!rows?.length)throw Error("Промяната не е потвърдена.");$("#editor-dialog").close();await loadAll();render();toast("Социалните профили са запазени.");return;}
     if(kind==="contact"){
       const rows=await rest("gift_shop_settings?id=eq.main","PATCH",{contact_email:String(f.get("email")||"").trim()});
       if(!rows?.length)throw Error("Промяната не е записана.");
@@ -1092,7 +1096,7 @@ async function makeImagePrimary(id) {
 }
 async function removeImage(id) {
   const im = state.images.find((item) => item.id === id);
-  if (!im || !window.confirm("Премахване на тази снимка от продукта?")) return;
+  if (!im || !await confirmDialog("Премахване на тази снимка от продукта?")) return;
   if (state.busy) return;
   wait(true);
   try {
@@ -1108,17 +1112,18 @@ async function removeImage(id) {
   } catch (error) { toast(readableError(error)); }
   finally { wait(false); }
 }
-function handleClick(event) {
+async function handleClick(event) {
   const button = event.target.closest("button");
   if (!button) return;
   if(state.busy && button.closest("#admin-root, #editor-dialog"))return;
   if(button.dataset.action==="new-expense")return operations.expenseForm();
   if(button.dataset.receivePart)return stockPanel.receivePart(button.dataset.receivePart);
   if(button.dataset.action==="preview-product")return previewProduct();
-  if(button.dataset.deleteExpense){if(!confirm("Изтриване на разхода?"))return;wait(true);return rest("gift_expenses?id=eq."+encodeURIComponent(button.dataset.deleteExpense),"DELETE").then(reload).catch(e=>toast(readableError(e))).finally(()=>wait(false));}
+  if(button.dataset.deleteExpense){if(!await confirmDialog("Изтриване на разхода?")||state.busy)return;wait(true);return rest("gift_expenses?id=eq."+encodeURIComponent(button.dataset.deleteExpense),"DELETE").then(reload).catch(e=>toast(readableError(e))).finally(()=>wait(false));}
   if(button.dataset.editPart || button.dataset.action==="new-part")return stockPanel.editPart(button.dataset.editPart);
   if(button.dataset.recipe)return stockPanel.editRecipe(button.dataset.recipe);
   if(button.dataset.handleInquiry){wait(true);return rest("gift_inquiries?id=eq."+button.dataset.handleInquiry,"PATCH",{handled:true}).then(reload).catch(e=>toast(readableError(e))).finally(()=>wait(false));}
+  if(button.dataset.action==="edit-socials")return dialog("Социални мрежи","НАСТРОЙКИ",'<form data-kind="socials"><p>Въведи адресите на официалните профили. Празните полета не се показват в магазина.</p>'+Object.entries(SOCIALS).map(([key,label])=>formInput(label,key,state.socials?.[key]||"","url").replace('maxlength="180"','maxlength="300"')).join("")+dialogActions()+'</form>');
   if(button.dataset.action==="edit-contact")return dialog("Публичен контакт","НАСТРОЙКИ",'<form data-kind="contact">'+formInput("Имейл за клиенти","email",state.contactEmail,"email")+dialogActions()+'</form>');
   if (button.dataset.promoAction) return togglePromo(button.dataset.promoId,button.dataset.promoAction==="resume");
   if (button.dataset.removePromo) return removePromo(button.dataset.removePromo);

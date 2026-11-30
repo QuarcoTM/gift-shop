@@ -1,3 +1,4 @@
+import {orderSteps,stepsMarkup} from "./shop-polish.js?v=20261130";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
@@ -26,6 +27,7 @@ function revealOrder(data){
   $("#order-card").hidden=false;
   $("#order-number").textContent=order.order_code;
   $("#order-status").textContent=labels[order.status]||order.status;
+  let progress=$("#order-progress");if(!progress){progress=document.createElement("div");progress.id="order-progress";$("#order-products").before(progress);}progress.innerHTML=stepsMarkup(orderSteps(order.status,Boolean(order.withdrawal_requested_at)));
   $("#order-created").textContent="Направена на "+new Date(order.created_at).toLocaleDateString("bg-BG");
   const products=$("#order-products");products.replaceChildren();
   for(const item of order.products||[]){
