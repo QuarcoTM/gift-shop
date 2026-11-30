@@ -43,7 +43,7 @@ export function stickyPurchase(button,price,id){
  const bar=document.createElement("aside");bar.id="sticky-purchase";bar.className="sticky-purchase";bar.hidden=true;
  const amount=document.createElement("strong");amount.textContent=price;const buy=document.createElement("button");buy.type="button";buy.className="button button-dark";buy.dataset.add=id;buy.textContent="Добави в количката";bar.append(amount,buy);document.body.append(bar);
  const update=()=>{if(!bar.isConnected)return;const rect=button.getBoundingClientRect(),menu=document.querySelector("#mobile-nav"),cookie=document.querySelector("#cookie-consent-banner");const hidden=!(innerWidth<=767&&rect.bottom<0)||Boolean(document.querySelector("dialog[open]"))||Boolean(menu&&!menu.hidden)||Boolean(cookie&&!cookie.hidden);if(bar.hidden!==hidden)bar.hidden=hidden;};
- const observer=new MutationObserver(update);observer.observe(document.body,{subtree:true,attributes:true,attributeFilter:["hidden","open"]});
+ const observer=new MutationObserver(update);observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["hidden","open"]});
  const change=()=>{if(!bar.isConnected){observer.disconnect();window.removeEventListener("scroll",change);window.removeEventListener("resize",change);return}update();};
  window.addEventListener("scroll",change,{passive:true});window.addEventListener("resize",change);stopSticky=()=>{observer.disconnect();window.removeEventListener("scroll",change);window.removeEventListener("resize",change);bar.remove()};update();
 }

@@ -39,7 +39,7 @@ async function checks(id){
      if(new URLSearchParams(location.search).has("recent-test")){check(Array.from(document.querySelectorAll(".related-gifts")).some(x=>x.textContent.includes("Последно разглеждани")&&x.textContent.includes("Комплект 2")),"recent gifts visible");check(JSON.parse(localStorage.getItem("zausmivka_recent_v1"))[0]===id,"recent gift persisted");$("#result").textContent="CHECK_OK";return;}
      check(localStorage.getItem("zausmivka_recent_v1")===null,"no history without consent");
    } else if(page==="products"){
-     check(all(".product-card").length===2,"catalog");
+     check(all(".product-card").length===2,"catalog");check($("[data-social-links] a")?.textContent==="Facebook","social profiles visible");
      check($("[data-filter=extra-test]").textContent.includes("(1)"),"filter count");
      const search=$("#catalog-search");search.value="Комп";search.dispatchEvent(new Event("input"));check(!$("#search-suggestions").hidden&&$("#search-suggestions").children.length===2&&!$("#search-suggestions img"),"text-only autocomplete");check($("[data-clear-filter=search]"),"search chip");$("[data-clear-filter=search]").click();check(search.value===""&&$("#search-suggestions").hidden,"clear search chip");
      $("[data-filter=extra-test]").click();check(all(".product-card").length===1&&$("#product-grid").textContent.includes("Комплект 1")&&$("[data-clear-filter=category]"),"additional collection");$("[data-filter=all]").click();check(all(".product-card").length===2,"return to all");

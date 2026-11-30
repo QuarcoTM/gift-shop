@@ -1,4 +1,4 @@
-import {phoneFormat,normalizePhone,SOCIALS,socialUrl,skeleton,stepsMarkup,stickyPurchase} from "./shop-polish.js?v=20261130";
+import {phoneFormat,normalizePhone,SOCIALS,socialUrl,skeleton,stepsMarkup,stickyPurchase} from "./shop-polish.js?v=20261130-2";
 import { sortPrice } from "./operations-ui.js?v=20261130-ops";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
@@ -189,7 +189,7 @@ function toggleFavorite(id) {
 }
 function catalogProducts(filter=data.filter) {
   let items = [...data.products];
-  if (page === "collection") items = items.filter((item) => item.group === filter || item.extraGroups?.includes(filter));
+  if (page === "collection" && filter!=="all") items = items.filter((item) => item.group === filter || item.extraGroups?.includes(filter));
   else if (page !== "home" && filter !== "all") {
     items = items.filter((item) => filter === "favorites" ? data.favorites.has(item.id) : item.group === filter || item.extraGroups?.includes(filter));
   }
@@ -249,7 +249,7 @@ function clearFilters(key="all"){
 }
 function filterControls(){
  if(page!=="products"&&page!=="collection")return;
- for(const btn of $(".catalog-filters [data-filter]")){
+ for(const btn of $$(".catalog-filters [data-filter]")){
   if(!btn.dataset.label)btn.dataset.label=btn.textContent.trim();
   if(btn.dataset.filter==="all")btn.dataset.label="Всички";
   else if(data.categories.some(c=>c.slug===btn.dataset.filter))btn.dataset.label=data.categories.find(c=>c.slug===btn.dataset.filter).name;
@@ -292,7 +292,7 @@ function renderCatalog() {
   filterControls();
   grid.setAttribute("aria-busy",String(data.catalogState==="loading"));
   if(data.catalogState==="loading"){if(page==="home"){const section=$(".home-products-section");if(section)section.hidden=false;}grid.innerHTML=skeleton();return;}
-  $("[data-filter]").forEach((btn) => btn.classList.toggle("is-active", btn.dataset.filter === data.filter));
+  $$("[data-filter]").forEach((btn) => btn.classList.toggle("is-active", btn.dataset.filter === data.filter));
   const counter = $("#catalog-count");
   if (counter) counter.textContent = page === "home" ? "" : items.length + (items.length === 1 ? " подарък" : " подаръка");
   if (page === "home") {
@@ -555,7 +555,7 @@ function setupCheckout() {
   if (!start||!form||!panel) return;
   const intro = $("#cart-intro") || $(".compact-intro");
   const phone=form.elements.customer_phone;phone?.addEventListener("blur",()=>{phone.value=phoneFormat(phone.value)});
-  function checkoutSteps(index){for(const holder of $("[data-checkout-steps]"))holder.innerHTML=stepsMarkup(["Количка","Данни и доставка","Потвърждение"].map((label,i)=>({label,state:i<index?"done":i===index?"current":"next"})));}
+  function checkoutSteps(index){for(const holder of $$("[data-checkout-steps]"))holder.innerHTML=stepsMarkup(["Количка","Данни и доставка","Потвърждение"].map((label,i)=>({label,state:i<index?"done":i===index?"current":"next"})));}
   checkoutSteps(0);
   start.addEventListener("click",()=>{
     if (checkoutBusy || (checkoutEnabled && !data.cart.length)) return;
@@ -725,7 +725,7 @@ function initUI() {
   }
   $("#current-year").textContent = String(new Date().getFullYear());
   configureContact();
-  publicTable("gift_shop_settings?select=contact_email,facebook_url,instagram_url,tiktok_url&id=eq.main").then(rows=>{const settings=rows[0]||{};configureContact(settings.contact_email);for(const host of $("[data-social-links]")){host.replaceChildren();for(const [key,label] of Object.entries(SOCIALS)){const url=socialUrl(key,settings[key]);if(!url)continue;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;host.append(a);}host.hidden=!host.children.length;}}).catch(()=>{});
+  publicTable("gift_shop_settings?select=contact_email,facebook_url,instagram_url,tiktok_url&id=eq.main").then(rows=>{const settings=rows[0]||{};configureContact(settings.contact_email);for(const host of $$("[data-social-links]")){host.replaceChildren();for(const [key,label] of Object.entries(SOCIALS)){const url=socialUrl(key,settings[key]);if(!url)continue;const a=document.createElement("a");a.href=url;a.target="_blank";a.rel="noopener noreferrer";a.textContent=label;host.append(a);}host.hidden=!host.children.length;}}).catch(()=>{});
   initOffer(config);
   const menuButton = $(".menu-trigger"), mobileMenu = $("#mobile-nav");
   if (menuButton && mobileMenu) {

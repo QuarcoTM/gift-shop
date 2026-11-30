@@ -1,4 +1,4 @@
-import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261130";
+import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261130-2";
 import {SOURCES,summarizeSources} from "./traffic-source.js?v=20261130";
 import {assemblyEligible,buildAssemblyBatch} from "./assembly-batch.js?v=20261130";
 import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk&links=1";
@@ -573,7 +573,7 @@ async function togglePromo(id, enable, validUntil) {
 
 async function removePromo(id) {
   const promo = state.promos.find(row => row.id === id);
-  if (state.busy || !promo || !await confirmDialog("Изтриване на промокод „"+promo.code+"“?")) return;
+  if (state.busy || !promo || !await confirmDialog("Изтриване на промокод „"+promo.code+"“?") || state.busy) return;
   wait(true);
   try {
     await rest("gift_promo_codes?id=eq."+encodeURIComponent(id),"DELETE");

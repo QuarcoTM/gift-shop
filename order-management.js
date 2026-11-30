@@ -1,4 +1,4 @@
-import {orderSteps,stepsMarkup} from "./shop-polish.js?v=20261130";
+import {orderSteps,stepsMarkup} from "./shop-polish.js?v=20261130-2";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
