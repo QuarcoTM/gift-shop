@@ -3,7 +3,6 @@
 *,*::before,*::after{box-sizing:border-box}
 html{scroll-behavior:auto;scroll-padding-top:110px}
 body{margin:0;min-width:320px;overflow-x:hidden}
-body:has(dialog[open]){overflow:hidden}
 button,input,a{font:inherit}
 button{cursor:pointer}
 a{color:inherit;text-decoration:none}
@@ -989,3 +988,10 @@ html[data-campaign="new_year"] [data-season-content="new_year"]{display:contents
 .checkout-heading .required-note { margin: .55rem 0 0; }
 
 .previous-price{font-size:.75em;font-weight:400;color:#746d66;display:inline-block;margin-right:.35em}.product-sku{font-size:.85rem;color:#746d66}.related-gifts{grid-column:1/-1;width:100%;margin-top:2rem}.related-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem;margin-top:1rem}@media(max-width:850px){.related-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}@media(max-width:400px){.related-grid{grid-template-columns:1fr}}
+
+/* Background stays at its current position; overlays keep their own scroll area. */
+html.overlay-scroll-locked{overflow:hidden;overscroll-behavior:none}
+html.overlay-scroll-locked body{position:fixed;top:var(--overlay-scroll-top,0px);left:0;right:0;width:100%;padding-right:var(--overlay-scroll-padding,0px);overflow:hidden;overscroll-behavior:none}
+dialog[open]{overscroll-behavior:contain}
+@media(max-width:1130px){.mobile-nav:not([hidden]){max-height:var(--mobile-menu-space,70dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.mobile-nav>a{flex-shrink:0}}
+.cookie-preferences-dialog,.checkout-office-dialog,.gift-lightbox,.order-manager-confirm{overscroll-behavior:contain}

@@ -1,3 +1,4 @@
+import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130";
 import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout";
 import { gallery, wireGallery, initOffer } from "./store-ui.js";
 import { config } from "./site-config.js";
@@ -633,6 +634,7 @@ function configureContact(value=config.contactEmail) {
   if (hint) hint.hidden = true;
 }
 function initUI() {
+  initOverlayScroll();
   // The <base> element on clean directory URLs changes fragment resolution.
   // Keep the accessible skip link on the current page, including its query.
   const skip = $(".skip-link");
@@ -652,15 +654,28 @@ function initUI() {
   initOffer(config);
   const menuButton = $(".menu-trigger"), mobileMenu = $("#mobile-nav");
   if (menuButton && mobileMenu) {
+    const closeMobileMenu=()=>{
+      mobileMenu.hidden=true;
+      menuButton.setAttribute("aria-expanded","false");
+      syncOverlayScroll();
+    };
     menuButton.addEventListener("click", () => {
       mobileMenu.hidden = !mobileMenu.hidden;
       menuButton.setAttribute("aria-expanded", String(!mobileMenu.hidden));
+      syncOverlayScroll();
     });
     mobileMenu.addEventListener("click", (event) => {
-      if (!event.target.closest("a")) return;
-      mobileMenu.hidden = true;
-      menuButton.setAttribute("aria-expanded", "false");
+      if (event.target.closest("a")) closeMobileMenu();
     });
+    document.addEventListener("keydown",event=>{
+      if(event.key==="Escape"&&!mobileMenu.hidden&&!document.querySelector("dialog[open]")){
+        closeMobileMenu();menuButton.focus({preventScroll:true});
+      }
+    });
+    const desktop=window.matchMedia("(min-width:1131px)");
+    const closeOnDesktop=()=>{if(desktop.matches)closeMobileMenu()};
+    if(desktop.addEventListener)desktop.addEventListener("change",closeOnDesktop);
+    else desktop.addListener(closeOnDesktop);
   }
   if (page === "collection") renderCollectionHeading();
   if (page === "products") {

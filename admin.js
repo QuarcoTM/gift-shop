@@ -1,3 +1,4 @@
+import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130";
 import { createStockPanel } from "./admin-stock.js?v=20261129";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
@@ -115,6 +116,8 @@ async function authorize() {
   }
 }
 function showLogin(error = "") {
+  closeMenu();
+  if($("#editor-dialog")?.open)$("#editor-dialog").close();
   $("#boot-screen").hidden = true;
   $("#admin-root").hidden = true;
   $("#login-screen").hidden = false;
@@ -632,6 +635,7 @@ function closeMenu() {
   $("#sidebar").classList.remove("mobile-open");
   $("#sidebar-shade").hidden = true;
   $("#mobile-menu-button").setAttribute("aria-expanded", "false");
+  syncOverlayScroll();
 }
 function setView(view) {
   if (!pages[view]) return;
@@ -1125,7 +1129,12 @@ $("#mobile-menu-button").addEventListener("click", () => {
   $("#sidebar").classList.toggle("mobile-open", opened);
   $("#sidebar-shade").hidden = !opened;
   $("#mobile-menu-button").setAttribute("aria-expanded", String(opened));
+  syncOverlayScroll();
 });
+const desktopAdmin=window.matchMedia("(min-width:921px)");
+const closeOnDesktop=()=>{if(desktopAdmin.matches)closeMenu()};
+if(desktopAdmin.addEventListener)desktopAdmin.addEventListener("change",closeOnDesktop);else desktopAdmin.addListener(closeOnDesktop);
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("#sidebar").classList.contains("mobile-open")&&!document.querySelector("dialog[open]")){closeMenu();$("#mobile-menu-button").focus({preventScroll:true});}});
 $("#sidebar-shade").addEventListener("click", closeMenu);
 $("#dialog-close").addEventListener("click", () => $("#editor-dialog").close());
 document.addEventListener("click", handleClick);
@@ -1160,4 +1169,5 @@ for(const name of ["pointerdown","keydown","touchstart"])window.addEventListener
 setInterval(()=>{if(state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}},15000);
 document.addEventListener("visibilitychange",()=>{if(!document.hidden&&state.session&&!state.busy&&Date.now()-lastAdminActivity>30*60*1000){$("#editor-dialog")?.close();signOut("Сесията е прекратена поради неактивност.");}});
 
+initOverlayScroll();
 start();

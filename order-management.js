@@ -1,3 +1,4 @@
+import { initOverlayScroll } from "./overlay-scroll.js?v=20261130";
 import { config } from "./site-config.js";
 const api=config.supabaseUrl.replace(/\/+$/,"")+"/functions/v1/order-management";
 const $=(selector)=>document.querySelector(selector);
@@ -99,3 +100,5 @@ $("#order-find-form").addEventListener("submit",async(event)=>{
   finally{setBusy(false)}
 });
 if(token){reload()}else{$("#order-loading").hidden=true;$("#order-find").hidden=false}
+
+initOverlayScroll();
