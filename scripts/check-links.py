@@ -93,7 +93,7 @@ def main():
     for p in sorted(set(problems)): print("BROKEN",p)
     if args.live:
         # Fixed links from checked-in HTML, never customer data, secrets or tracking parameters.
-        targets=sorted(live|external)
+        targets=sorted(live|checked|external)
         with concurrent.futures.ThreadPoolExecutor(max_workers=8) as pool:
             results=list(pool.map(http_check,targets))
         for url,status,kind in results:

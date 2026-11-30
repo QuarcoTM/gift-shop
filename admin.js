@@ -1,6 +1,6 @@
 import {SOURCES,summarizeSources} from "./traffic-source.js?v=20261130";
 import {assemblyEligible,buildAssemblyBatch} from "./assembly-batch.js?v=20261130";
-import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk";
+import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk&links=1";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
