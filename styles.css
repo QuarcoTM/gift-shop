@@ -993,5 +993,5 @@ html[data-campaign="new_year"] [data-season-content="new_year"]{display:contents
 html.overlay-scroll-locked{overflow:hidden;overscroll-behavior:none}
 html.overlay-scroll-locked body{position:fixed;top:var(--overlay-scroll-top,0px);left:0;right:0;width:100%;padding-right:var(--overlay-scroll-padding,0px);overflow:hidden;overscroll-behavior:none}
 dialog[open]{overscroll-behavior:contain}
-@media(max-width:1130px){.mobile-nav:not([hidden]){max-height:var(--mobile-menu-space,70dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.mobile-nav>a{flex-shrink:0}}
+@media(max-width:1130px){.mobile-nav:not([hidden]){position:absolute;inset:100% 0 auto;z-index:1;max-height:var(--mobile-menu-space,70dvh);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}.mobile-nav>a{flex-shrink:0}}
 .cookie-preferences-dialog,.checkout-office-dialog,.gift-lightbox,.order-manager-confirm{overscroll-behavior:contain}

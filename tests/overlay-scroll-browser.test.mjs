@@ -39,7 +39,7 @@ async function checks(){
    const nested=document.createElement("dialog");nested.innerHTML="<button>Close</button>";document.body.append(nested);nested.showModal();await delay();
    nested.close();await delay();check(locked(),"nested dialog closing must not unlock menu");nested.remove();
    if(admin)$("#sidebar-shade").click();else button.click();
-   await delay();check(!locked()&&window.scrollY===before,"menu close restores position");
+   await delay();check(!locked()&&window.scrollY===before,"menu close restores position: y="+window.scrollY+", expected="+before+", locked="+locked());
    button.click();await delay();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
    await delay();check(!locked(),"Escape unlocks menu");
   }

@@ -1,4 +1,4 @@
-import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130";
+import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
 import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout";
 import { gallery, wireGallery, initOffer } from "./store-ui.js";
 import { config } from "./site-config.js";

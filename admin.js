@@ -1,4 +1,4 @@
-import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130";
+import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
 import { createStockPanel } from "./admin-stock.js?v=20261129";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";

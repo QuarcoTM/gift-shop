@@ -1,4 +1,4 @@
-import { initOverlayScroll } from "./overlay-scroll.js?v=20261130";
+import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
 import { config } from "./site-config.js";
 const api=config.supabaseUrl.replace(/\/+$/,"")+"/functions/v1/order-management";
 const $=(selector)=>document.querySelector(selector);

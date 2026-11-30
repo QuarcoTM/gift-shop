@@ -33,6 +33,8 @@ export function syncOverlayScroll(){
    root().classList.remove("overlay-scroll-locked");
    root().style.removeProperty("--overlay-scroll-top");
    root().style.removeProperty("--overlay-scroll-padding");
+   // Flush the unlocked layout before restoring the original viewport.
+   void document.body.offsetHeight;
    window.scrollTo({left:x,top:y,behavior:"instant"});
  }
  sizeMenu();
