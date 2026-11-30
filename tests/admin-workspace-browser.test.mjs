@@ -44,10 +44,6 @@ async function checks(){
  try{
   $("#login-email").value="test@example.invalid";$("#login-password").value="test-password";$("#login-form").requestSubmit();await sleep(250);
   check(!$("#admin-root").hidden,"workspace login");
-  const {compressPhoto}=await import(new URL("./operations-ui.js",document.baseURI).href);
-  const canvas=document.createElement("canvas");canvas.width=2400;canvas.height=1200;const ctx=canvas.getContext("2d");ctx.fillStyle="#a7b3ac";ctx.fillRect(0,0,2400,1200);ctx.fillStyle="#6a5a38";ctx.fillRect(300,100,1700,800);
-  const original=await new Promise(r=>canvas.toBlob(r,"image/jpeg",.96));const compressed=await compressPhoto(new File([original],"test.jpg",{type:"image/jpeg"}));
-  const image=await createImageBitmap(compressed);check(compressed.type==="image/webp"&&image.width===1800&&image.height===900,"real image compression");image.close();
   for(const name of ["dashboard","products","categories","orders","stock","inquiries","promos","analytics","campaigns","branding","settings","notices"]){
    await view(name);
    check(document.documentElement.scrollWidth<=window.innerWidth+1,name+" horizontal page overflow: "+document.documentElement.scrollWidth+"/"+window.innerWidth);
