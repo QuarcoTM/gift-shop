@@ -11,12 +11,13 @@ const id="bca4b949-39c6-47cc-984d-4fa4c069e7ba";
 function fixtures(id){
  const products=[1,2].map((n)=>({id:n===1?id:"other",name:"Комплект "+n,category_id:"cat",extra_category_ids:n===1?["extra"]:[],description:"",contents:"Чаша × 1",stock_quantity:3,price_eur:n*10,featured_slot:n,packed_photo:location.origin+"/assets/images/bulk.webp"}));
  const images=["bulk","hero"].map((file,i)=>({product_id:id,image_url:location.origin+"/assets/images/"+file+".webp",sort_order:i}));
+ if(new URLSearchParams(location.search).has("sticky-test"))localStorage.setItem("zausmivka_cookie_preferences_v2",JSON.stringify({version:2,necessary:true,functional:false,analytics:false,marketing:false}));
  if(new URLSearchParams(location.search).has("recent-test")){localStorage.setItem("zausmivka_cookie_preferences_v2",JSON.stringify({version:2,necessary:true,functional:true,analytics:false,marketing:false}));localStorage.setItem("zausmivka_recent_v1",JSON.stringify(["other"]));}
  window.fetch=async(url,options)=>{
    const u=String(url);let data=[];
    if(u.includes("gift_shop_settings?select=active_campaign"))data=[{active_campaign:"easter"}];
    if(u.includes("gift_shop_settings?select=contact_email"))data=[{contact_email:"test@example.invalid",facebook_url:"https://www.facebook.com/example",instagram_url:"https://www.instagram.com/example/",tiktok_url:""}];
-   if(u.includes("gift_products?"))data=products;
+   if(u.includes("gift_products?")){if(new URLSearchParams(location.search).has("slow-test"))await new Promise(r=>setTimeout(r,500));data=products;}
    if(u.includes("gift_categories?"))data=[{id:"cat",name:"Коледа",slug:"koleda"},{id:"extra",name:"Допълнителна",slug:"extra-test"}];
    if(u.includes("gift_product_images?"))data=images;
    if(u.includes("store-publication.json"))data={ids:[id],campaign:"christmas"};
@@ -29,6 +30,7 @@ async function checks(id){
  const check=(ok,why)=>{if(!ok)throw Error(why)};
  try{
    const page=document.body.dataset.page;
+   if(new URLSearchParams(location.search).has("slow-test")){check($(".shop-skeleton")&&$("#product-grid").getAttribute("aria-busy")==="true","skeleton while pending");await new Promise(r=>setTimeout(r,600));check(!$(".shop-skeleton")&&all(".product-card").length===2,"skeleton replaced");$("#result").textContent="CHECK_OK";return;}
    if(page==="product"){
      check(all(".gift-slide").length===2,"gallery");
      $("[data-slide='1']").click();check($(".gift-slides").scrollLeft>0,"swipe track");
@@ -36,6 +38,7 @@ async function checks(id){
      $(".gift-lightbox button").click();check(!$(".gift-lightbox").open,"close");
      check($(".product-page-details li").textContent.includes("Чаша"),"contents");
      check($(".product-page-buttons").textContent.includes("Сподели"),"share");check($("#sticky-purchase")&&$("#sticky-purchase").hidden,"sticky bar starts hidden");
+     if(new URLSearchParams(location.search).has("sticky-test")){const extra=document.createElement("div");extra.style.height="1200px";document.body.append(extra);window.scrollTo(0,document.documentElement.scrollHeight);window.dispatchEvent(new Event("scroll"));await new Promise(r=>setTimeout(r,60));const bar=$("#sticky-purchase");check(bar.hidden===(innerWidth>767),"sticky visible only on mobile after scroll");if(innerWidth<=767){bar.querySelector("button").click();await new Promise(r=>setTimeout(r,60));check($("#added-gift").open&&bar.hidden,"sticky purchase and modal exclusion");$("#added-gift .added-continue").click();await new Promise(r=>setTimeout(r,60));check(!bar.hidden,"sticky restored after close");}$("#result").textContent="CHECK_OK";return;}
      if(new URLSearchParams(location.search).has("recent-test")){check(Array.from(document.querySelectorAll(".related-gifts")).some(x=>x.textContent.includes("Последно разглеждани")&&x.textContent.includes("Комплект 2")),"recent gifts visible");check(JSON.parse(localStorage.getItem("zausmivka_recent_v1"))[0]===id,"recent gift persisted");$("#result").textContent="CHECK_OK";return;}
      check(localStorage.getItem("zausmivka_recent_v1")===null,"no history without consent");
    } else if(page==="products"){
@@ -122,7 +125,7 @@ test("mobile and desktop storefront with a private fixture catalog",async()=>{
  await new Promise((done,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",done)});
  try{
   const base="http://127.0.0.1:"+server.address().port;
-  for(const [width,path] of [[390,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
+  for(const [width,path] of [[390,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
     const {stdout}=await run(browser,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--window-size="+width+",900","--virtual-time-budget=2000","--dump-dom",base+path],{timeout:25000,maxBuffer:2e6});
     assert.equal(stdout.match(/<output id="result">([^<]*)</)?.[1],"CHECK_OK",path);
   }

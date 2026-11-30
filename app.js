@@ -298,7 +298,8 @@ function renderCatalog() {
   if (page === "home") {
     const section = $(".home-products-section");
     if (section) section.hidden = items.length === 0;
-    if (!items.length) return;
+    if (!items.length&&data.catalogState==="ready"){grid.replaceChildren();return;}
+    if(section&&data.catalogState==="error")section.hidden=false;
   }
   if (!items.length) {
     let title="Тук скоро ще откриеш подаръци.",action='<a class="text-link" href="./collections/">Виж колекциите</a>';
@@ -466,6 +467,7 @@ function renderCart() {
   checkoutReview();
   checkoutAction();
   if(data.cart.length && data.catalogState!=="ready"){
+    if(data.catalogState==="loading"){grid.innerHTML=skeleton(2);return;}
     grid.innerHTML = '<div class="catalog-empty"><h2>'+(data.catalogState==="error"?"Количката временно не може да се зареди.":"Зареждаме количката…")+'</h2><p>Запазихме избраните подаръци.</p>'+(data.catalogState==="error"?'<button class="button button-dark" data-retry>Опитай отново</button>':"")+'</div>';return;
   }
   if (!data.cart.length) {
@@ -649,7 +651,7 @@ function setupCheckout() {
         throw Error(message.slice(0,220));
       }
       $("#checkout-order-code").textContent=value.order_code;
-      const summary=$("#checkout-success-summary");if(summary){summary.replaceChildren();for(const entry of data.cart){const p=productById(entry.id);if(!p)continue;const line=document.createElement("div");line.className="checkout-review-line";const name=document.createElement("span");name.textContent=entry.qty+" × "+p.name;const total=document.createElement("strong");total.textContent=price(entry.qty*p.price_eur);line.append(name,total);summary.append(line);}const total=document.createElement("p");total.textContent="Стойност на продуктите: "+price(value.subtotal_eur??cartPayable());summary.append(total);}
+      const summary=$("#checkout-success-summary");if(summary){summary.replaceChildren();if(value.already_submitted){const notice=document.createElement("p");notice.textContent="Заявката вече е записана. Точните артикули са в личния линк за поръчката.";summary.append(notice);}for(const entry of (value.already_submitted?[]:data.cart)){const p=productById(entry.id);if(!p)continue;const line=document.createElement("div");line.className="checkout-review-line";const name=document.createElement("span");name.textContent=entry.qty+" × "+p.name;const total=document.createElement("strong");total.textContent=price(entry.qty*p.price_eur);line.append(name,total);summary.append(line);}if(!value.already_submitted&&appliedPromo&&cartSubtotal()>Number(value.subtotal_eur)){const discount=document.createElement("div");discount.className="checkout-review-line";const name=document.createElement("span");name.textContent="Промокод "+appliedPromo.code;const sum=document.createElement("strong");sum.textContent="−"+price(cartSubtotal()-Number(value.subtotal_eur));discount.append(name,sum);summary.append(discount);}const total=document.createElement("p");total.textContent="Стойност на продуктите: "+price(value.subtotal_eur??cartPayable());summary.append(total);}
       checkoutSteps(2);
       const managementToken=checkoutRequestKey;
       const managementLink=new URL("./order/#token="+encodeURIComponent(managementToken),document.baseURI).href;
@@ -667,6 +669,7 @@ function setupCheckout() {
       panel.hidden=true;
       $(".cart-page").hidden=true;
       $("#checkout-success").hidden=false;
+      $("#checkout-success").querySelector("h2")?.setAttribute("tabindex","-1");$("#checkout-success").querySelector("h2")?.focus({preventScroll:true});
       updateCounters();
       $("#checkout-success").scrollIntoView({block:"start",behavior:"smooth"});
       // The customer can always use the personal link even when mail is not configured.

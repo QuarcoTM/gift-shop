@@ -20,7 +20,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'if(u.includes("/functions/v1/speedy-offices"))return response({offices:[{id:"23",name:"КЮСТЕНДИЛ",address:"гр. Кюстендил [2500] ул. Христо Ботев No 51"},{id:"385",name:"КЮСТЕНДИЛ - ЦЕНТЪР",address:"гр. Кюстендил [2500] ул. Цар Симеон I No 23"}]});'+
     'if(u.includes("gift_lookup_promo")){var code=JSON.parse(opts.body).p_code;return response(code==="код10"?{code:"КОД10",percent_off:10}:code==="fixed"?{code:"FIXED",percent_off:null,amount_off_eur:5,min_subtotal_eur:30,category_id:"11111111-1111-4111-8111-111111111111"}:code==="wrong"?{code:"WRONG",percent_off:10,category_id:"22222222-2222-4222-8222-222222222222"}:null);}'+
     'if(u.includes("gift_submit_promo_order")){var p=JSON.parse(opts.body);if(p.p_promo_code!=="КОД10"||p.p_expected_percent!==10||p.p_expected_subtotal!==39.8)throw Error("incorrect promo payload");return{ok:false,json:async()=>({code:"P1001",message:"expired"})}};'+
-    'if(u.includes("gift_submit_order"))return response({order_code:"ZU-TEST-OK",subtotal_eur:39.8,shipping_pending:true});'+
+    'if(u.includes("gift_submit_order")){window.lastOrder=JSON.parse(opts.body);return response({order_code:"ZU-TEST-OK",subtotal_eur:39.8,shipping_pending:true});}'+
     'return response([])};'+
     '</script>';
   const testBody='<output id="checkout-test-result"></output><script>window.addEventListener("load",function(){setTimeout(async function(){try{'+
@@ -36,7 +36,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'el("promo-remove").click();if(el("promo-input").value||!document.querySelector("[data-promo-discount]").hidden||!el("checkout-review-total").textContent.includes("39,80"))throw Error("promo clearing failed");'+
     'await apply("код10");'+
     'el("checkout-back").click();if(!el("checkout-panel").hidden||document.querySelector(".cart-page").hidden||!el("cart-page-total").textContent.includes("39,80"))throw Error("back to cart");button.click();'+
-    'var f=document.getElementById("checkout-form");var data={customer_name:"Тест Клиент",customer_phone:"0888777666",customer_email:"test@example.invalid",courier:"econt",delivery_type:"office"};'+
+    'var f=document.getElementById("checkout-form");var data={customer_name:"Тест Клиент",customer_phone:"+359 888 777 666",customer_email:"test@example.invalid",courier:"econt",delivery_type:"office"};'+
     'var star=caption=>caption && getComputedStyle(caption,"::after").content.includes("*") && getComputedStyle(caption,"::after").color==="rgb(180, 35, 24)";'+
     'if(!Array.from(f.elements).filter(field=>field.required).every(field=>star(field.labels[0].querySelector(".required-caption"))))throw Error("missing required mark");'+
     'if(!star(el("checkout-office-picker-label"))||!el("checkout-office-tools").getClientRects().length)throw Error("office picker mark");'+
@@ -63,7 +63,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'if(!el("checkout-success").hidden||!el("checkout-error").textContent.includes("Промокодът")||!el("checkout-review-total").textContent.includes("39,80"))throw Error("expired promo should require reconfirmation");'+
     'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
     'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");'+
-    'if(!el("checkout-success-summary").textContent.includes("Тестов комплект")||!el("checkout-success").querySelector(".step-current").textContent.includes("Потвърждение"))throw Error("success summary or step");'+
+    'if(window.lastOrder?.p_customer_phone!=="0888777666")throw Error("phone normalized");if(!el("checkout-success-summary").textContent.includes("Тестов комплект")||!el("checkout-success").querySelector(".step-current").textContent.includes("Потвърждение"))throw Error("success summary or step");'+
     'document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:PASS";'+
     '}catch(e){document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:FAIL:"+e.message}},400)});</script>';
   const temporary="cart/checkout-smoke-tmp.html";
