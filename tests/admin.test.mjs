@@ -87,7 +87,7 @@ test("preferences center has category choices, refusal and live reconfiguration"
   assert.match(consent, /data-cookie-option/);
   assert.match(consent, /data-open-cookie-settings/);
   assert.match(consent, /zausmivka:consentchange/);
-  assert.match(consent, /if \(!prefs\.functional\) localStorage\.removeItem\(FAVORITES_KEY\)/);
+  assert.match(consent, /if \(!prefs\.functional\)\s*\{localStorage\.removeItem\(FAVORITES_KEY\)/);
   assert.match(html, /<base href="\.\.\/" \/>/);
   assert.match(html, /Политика за|Политика/);
   assert.match(html, /data-open-cookie-settings/);

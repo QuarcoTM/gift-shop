@@ -3,7 +3,7 @@ export function createStockPanel({state,esc,money,formInput,dialog,dialogActions
   const recipe=p=>state.recipes.filter(line=>line.product_id===p.id);
   const part=id=>state.components.find(c=>c.id===id);
   function stock() {
-    const components=state.components.map(c=>'<tr><td>'+esc(c.name)+'<small>'+esc(c.supplier_name||"Без доставчик")+'</small></td><td>'+c.units+(Number(c.units)<=Number(c.min_units||0)?' <strong class="ops-low">Ниска наличност</strong>':'')+'<small>Минимум '+(c.min_units||0)+'</small></td><td>'+esc(money(c.unit_cost))+'</td><td><button class="table-action" data-edit-part="'+esc(c.id)+'">Редактирай</button> <button class="table-action" data-receive-part="'+esc(c.id)+'">Доставка</button></td></tr>').join("");
+    const components=state.components.map(c=>'<tr><td>'+esc(c.name)+'<small>'+esc(c.supplier_name||"Без доставчик")+(c.supplier_url&&/^https?:\/\//i.test(c.supplier_url)?' · <a href="'+esc(c.supplier_url)+'" target="_blank" rel="noopener noreferrer">Линк</a>':"")+'</small></td><td>'+c.units+(Number(c.units)<=Number(c.min_units||0)?' <strong class="ops-low">Ниска наличност</strong>':'')+'<small>Минимум '+(c.min_units||0)+'</small></td><td>'+esc(money(c.unit_cost))+'</td><td><button class="table-action" data-edit-part="'+esc(c.id)+'">Редактирай</button> <button class="table-action" data-receive-part="'+esc(c.id)+'">Доставка</button></td></tr>').join("");
     const sets=state.products.map(p=>{
       const lines=recipe(p);
       const complete=lines.length>0&&lines.every(r=>part(r.component_id));

@@ -211,7 +211,7 @@ async function loadAll() {
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
     "gift_components?select=*&order=name,id.asc","gift_recipes?select=*&order=product_id.asc,component_id.asc","gift_inquiries?select=*&order=created_at.desc,id.asc",
-    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60"
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses,amount_off_eur,category_id&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60"
   ];
   const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
   Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,receipts,expenses,healthChecks,clientErrors,contactEmail:shopSettings?.[0]?.contact_email||""});
@@ -512,7 +512,7 @@ function promoView() {
     const validity = end ? (expired ? "Изтекъл на " : "До ") + end : "Без срок";
     const status = (!promo.is_active ? "Деактивиран · "+validity : validity)+(promo.valid_from?" · От "+promo.valid_from:"")+(promo.max_uses?" · Лимит "+promo.max_uses:"")+(Number(promo.min_subtotal_eur)>0?" · Минимум "+money(promo.min_subtotal_eur):"");
     const rows = active ? activeRows : historyRows;
-    rows.push('<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.percent_off)+'%</td><td>'+esc(status)+'</td>'+
+    rows.push('<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.amount_off_eur!=null?money(promo.amount_off_eur):promo.percent_off+"%")+'</td><td>'+esc(status)+(promo.category_id?'<small>'+esc(state.categories.find(c=>c.id===promo.category_id)?.name||"Колекция")+'</small>':"")+'</td>'+
       '<td><button class="table-action" type="button" data-promo-action="'+(active?'pause':'resume')+'" data-promo-id="'+esc(promo.id)+'">'+(active?'Деактивирай':'Активирай')+'</button> '+
       '<button class="table-action" type="button" data-remove-promo="'+esc(promo.id)+'">Изтрий</button></td></tr>');
   }
@@ -521,7 +521,7 @@ function promoView() {
       ? '<div class="table-scroll"><table class="data-table"><thead><tr><th>Код</th><th>Отстъпка</th><th>Валидност</th><th>Действия</th></tr></thead><tbody>'+rows.join("")+'</tbody></table></div>'
       : '<p>Няма кодове.</p>')+'</section>';
   }
-  return heading("МАГАЗИН", "Промокодове", "Процентна отстъпка от стойността на продуктите.", primary("Нов код","new-promo")) +
+  return heading("МАГАЗИН", "Промокодове", "Процентна или фиксирана отстъпка от стойността на продуктите.", primary("Нов код","new-promo")) +
     '<p><a class="secondary-button" href="./promo-preview/" target="_blank" rel="noopener">Провери код с пробна сума</a></p>'+
     section("Активни кодове", activeRows)+section("История", historyRows)+'<section class="panel"><h2>Използване на промокодове</h2><p>Оборот и отстъпки само от доставени, невъзстановени поръчки.</p><div class="table-scroll"><table class="data-table"><thead><tr><th>Код</th><th>Заявки</th><th>Доставени</th><th>Оборот</th><th>Отстъпки</th></tr></thead><tbody>'+(state.promoStats||[]).map(r=>'<tr><td>'+esc(r.promo_code)+'</td><td>'+number(r.orders)+'</td><td>'+number(r.delivered)+'</td><td>'+esc(money(r.revenue))+'</td><td>'+esc(money(r.savings))+'</td></tr>').join("")+'</tbody></table></div></section>';
 }
@@ -946,12 +946,12 @@ async function saveForm(form) {
     }
     if(kind==="promo"){
       const code = f.get("code").trim();
-      const percent = Number(f.get("percent_off"));
+      const percent = f.get("percent_off")?Number(f.get("percent_off")):null, fixed=f.get("amount_off_eur")?Number(f.get("amount_off_eur")):null;
       if (!code || code.length > 40) throw Error("Въведи код до 40 знака.");
-      if (!Number.isInteger(percent) || percent < 1 || percent > 100) throw Error("Въведи цяло число от 1 до 100.");
+      if((percent===null)===(fixed===null)||(percent!==null&&(!Number.isInteger(percent)||percent<1||percent>100))||(fixed!==null&&(!Number.isFinite(fixed)||fixed<=0||Math.abs(fixed*100-Math.round(fixed*100))>1e-6)))throw Error("Въведи само един вид отстъпка: процент 1–100 или сума в евро.");
       const max=f.get("max_uses")?Number(f.get("max_uses")):null,min=Number(f.get("min_subtotal_eur")||0),from=f.get("valid_from")||null,until=f.get("valid_until")||null;
       if((max!==null&&(!Number.isSafeInteger(max)||max<1))||!Number.isFinite(min)||min<0||(from&&until&&from>until))throw Error("Провери ограниченията на кода.");
-      await rest("gift_promo_codes","POST",{code,percent_off:percent,valid_until:until,valid_from:from,min_subtotal_eur:min,max_uses:max});
+      await rest("gift_promo_codes","POST",{code,percent_off:percent,valid_until:until,valid_from:from,min_subtotal_eur:min,max_uses:max,amount_off_eur:fixed,category_id:f.get("promo_category")||null});
       $("#editor-dialog").close();
       await loadAll(); render(); toast("Промокодът е създаден."); return;
     }
@@ -1104,7 +1104,7 @@ function handleClick(event) {
   if (button.dataset.action==="setup-mfa") return setupMfa();
   if (button.dataset.action==="new-promo") return dialog("Нов промокод", "ПРОМОКОДОВЕ",
     '<form data-kind="promo">'+formInput("Код","code","","text",true).replace('maxlength="180"','maxlength="40"')+
-    formInput("Отстъпка (%)","percent_off","","number",true).replace('min="0" step="any"','min="1" max="100" step="1"')+
+    formInput("Отстъпка (%)","percent_off","","number").replace('min="0" step="any"','min="1" max="100" step="1"')+formInput("ИЛИ фиксирана отстъпка (€)","amount_off_eur","","number")+'<div class="field"><label>Само за колекция<select name="promo_category"><option value="">Всички колекции</option>'+state.categories.filter(c=>c.is_active).map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name)+'</option>').join("")+'</select></label><small>При ограничение всички продукти в количката трябва да принадлежат към избраната колекция.</small></div>'+
     formInput("Валиден от","valid_from","","date")+formInput("Валиден до (по желание)","valid_until","","date")+formInput("Минимална стойност (€)","min_subtotal_eur",0,"number")+formInput("Лимит използвания (1 = еднократен)","max_uses","","number")+dialogActions()+'</form>');
   if (button.dataset.view) return setView(button.dataset.view);
   if (button.dataset.editProduct) return openProduct(button.dataset.editProduct);

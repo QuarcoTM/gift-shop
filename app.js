@@ -2,7 +2,7 @@ import { sortPrice } from "./operations-ui.js?v=20261130-ops";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130&ops=1";
+import { discountedAmount, promoPayable, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130&ops=2";
 import { gallery, wireGallery, initOffer } from "./store-ui.js?audit=20261130&ops=1";
 import { config } from "./site-config.js";
 import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130&ops=1";
@@ -446,9 +446,9 @@ const PROMO_KEY = "zausmivka_cart_promo_v1";
 let appliedPromo = null;
 let checkingPromo = false;
 
-function cartPayable() {
-  return discountedAmount(cartSubtotal(), cartSubtotal()>=Number(appliedPromo?.min_subtotal_eur||0)?appliedPromo?.percent_off:0);
-}
+function promoEligible(offer){return !offer?.category_id||(data.cart.length>0&&data.cart.every(entry=>{const p=productById(entry.id);return p&&(p.category_id===offer.category_id||(p.extra_category_ids||[]).includes(offer.category_id))}));}
+function validOffer(){return cartSubtotal()>=Number(appliedPromo?.min_subtotal_eur||0)&&promoEligible(appliedPromo)?appliedPromo:null;}
+function cartPayable() {return promoPayable(cartSubtotal(),validOffer());}
 let setPromo;
 function checkoutAction() {
   if (page !== "cart") return;
@@ -482,7 +482,7 @@ function checkoutReview() {
     return '<div class="checkout-review-line"><span>'+escapeHTML(entry.qty===1 ? product.name : product.name+" × "+entry.qty)+'</span><strong>'+
       escapeHTML(price(product.price_eur*entry.qty))+'</strong></div>';
   }).join("");
-  renderPromoDiscount(cartSubtotal(), cartSubtotal()>=Number(appliedPromo?.min_subtotal_eur||0)?appliedPromo:null, price);
+  renderPromoDiscount(cartSubtotal(), validOffer(), price);
   const total=$("#checkout-review-total");
   if (total) total.textContent=price(cartPayable());
 }
@@ -520,7 +520,7 @@ function setupCheckout() {
     $(".cart-page")?.scrollIntoView({block:"start",behavior:"smooth"});
   });
   if ($("#promo-form")) setPromo = setupPromo({
-    getGross:cartSubtotal,
+    getGross:cartSubtotal,isEligible:promoEligible,
     savedCode: allowsStorage("necessary") && data.cart.length ? loadSaved(PROMO_KEY)[0] : null,
     isBusy: () => checkoutBusy,
     onChecking(value) { checkingPromo=value; checkoutAction(); },
@@ -550,7 +550,7 @@ function setupCheckout() {
     if (data.catalogState!=="ready" || !data.cart.length || !data.cart.every(entry=>productById(entry.id)?.stock_quantity>=entry.qty)){
       checkoutError("Количката се промени. Провери продуктите преди изпращане.");return;
     }
-    if(appliedPromo&&cartSubtotal()<Number(appliedPromo.min_subtotal_eur||0)){setPromo(null,"Минималната сума за промокода не е достигната.");checkoutError("Провери новата сума и потвърди отново.");return;}
+    if(appliedPromo&&!validOffer()){setPromo(null,"Количката вече не отговаря на условията на промокода.");checkoutError("Провери новата сума и потвърди отново.");return;}
     checkoutBusy=true;
     const button=$("#checkout-submit");
     if (button) {button.disabled=true;button.textContent="Изпращане…";}
@@ -574,9 +574,10 @@ function setupCheckout() {
     if (appliedPromo) {
       payload.p_promo_code = appliedPromo.code;
       payload.p_expected_percent = appliedPromo.percent_off;
+      if(appliedPromo.amount_off_eur!=null||appliedPromo.category_id){payload.p_expected_amount=appliedPromo.amount_off_eur??null;payload.p_expected_category=appliedPromo.category_id??null;}
     }
     try {
-      const endpoint = appliedPromo ? "/rest/v1/rpc/gift_submit_promo_order" : "/rest/v1/rpc/gift_submit_order";
+      const endpoint = appliedPromo ? (Object.hasOwn(payload,"p_expected_amount")?"/rest/v1/rpc/gift_submit_promo_order_v2":"/rest/v1/rpc/gift_submit_promo_order") : "/rest/v1/rpc/gift_submit_order";
       const response=await boundedFetch(config.supabaseUrl.replace(/\/+$/,"")+endpoint,{
         method:"POST",
         headers:{apikey:config.supabasePublishableKey,"Content-Type":"application/json",Accept:"application/json"},
@@ -814,6 +815,7 @@ window.addEventListener("zausmivka:consentchange", (event) => {
   }
   if (!event.detail.functional&&page==="product")renderProduct();
   if (event.detail.functional) {
+    if(page==="product")renderProduct();
     const stored = loadSaved(FAVORITES_KEY).filter((id) => typeof id === "string");
     for (const id of stored) data.favorites.add(id);
     save(FAVORITES_KEY, [...data.favorites]);

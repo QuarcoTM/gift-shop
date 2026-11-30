@@ -29,7 +29,7 @@ export function initOffer(config) {
   const date=form.elements.needed_on;
   date.min = new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Sofia"}).format(new Date());
   let requestKey=null;
-  const started=Date.now();const trap=document.createElement("input");trap.name="company_website";trap.tabIndex=-1;trap.autocomplete="off";trap.hidden=true;trap.setAttribute("aria-hidden","true");form.append(trap);
+  const trap=document.createElement("input");trap.name="company_website";trap.tabIndex=-1;trap.autocomplete="off";trap.hidden=true;trap.setAttribute("aria-hidden","true");form.append(trap);
   form.addEventListener("input",()=>{requestKey=null;status.textContent=""});
   form.addEventListener("submit",async e=>{
     e.preventDefault();

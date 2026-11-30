@@ -6,16 +6,21 @@ export function discountedAmount(gross, percent = 0) {
   return (cents - Math.round(cents * percent / 100)) / 100;
 }
 
+export function promoPayable(gross,offer){
+  if(!offer)return gross;
+  if(offer.amount_off_eur!=null)return Math.max(0,Math.round(gross*100)-Math.round(Number(offer.amount_off_eur)*100))/100;
+  return discountedAmount(gross,offer.percent_off);
+}
 export function renderPromoDiscount(gross, offer, formatPrice) {
   for (const row of document.querySelectorAll("[data-promo-discount]")) {
     row.hidden = !offer;
     row.querySelector("[data-applied-promo]").textContent = offer?.code || "";
     row.querySelector("[data-promo-saving]").textContent = offer
-      ? "−" + formatPrice(gross - discountedAmount(gross, offer.percent_off)) : "";
+      ? "−" + formatPrice(gross - promoPayable(gross, offer)) : "";
   }
 }
 
-export function setupPromo({onChange, onChecking, isBusy, savedCode, getGross}) {
+export function setupPromo({onChange, onChecking, isBusy, savedCode, getGross, isEligible}) {
   const promoForm = document.querySelector("#promo-form");
   const applyButton = Array.from(promoForm.elements).find(control => control.type === "submit");
   const input = document.querySelector("#promo-input");
@@ -47,7 +52,8 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode, getGross}) 
       if (!response.ok) throw Error();
       const offer = await response.json();
       if(offer&&getGross&&getGross()<Number(offer.min_subtotal_eur||0)){setPromo(null,"Минимална сума за кода: "+Number(offer.min_subtotal_eur).toFixed(2)+" €.");return;}
-      if (offer && typeof offer.code === "string" && Number.isInteger(offer.percent_off) && offer.percent_off>=1 && offer.percent_off<=100) setPromo(offer);
+      if(offer?.category_id&&isEligible&&!isEligible(offer)){setPromo(null,"Кодът е само за подаръци от определена колекция.");return;}
+      if (offer && typeof offer.code === "string" && ((Number.isInteger(offer.percent_off) && offer.percent_off>=1 && offer.percent_off<=100)||(offer.amount_off_eur!=null&&Number(offer.amount_off_eur)>0))) setPromo(offer);
       else setPromo(null, "Невалиден или изтекъл промокод.");
     } catch {
       errorMessage.textContent = "Не успяхме да проверим кода. Опитай отново.";

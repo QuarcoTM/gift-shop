@@ -57,6 +57,7 @@ test("first visit does not write client storage; consent can be granted and revo
 
   temp.set("zausmivka_analytics_session_v1", "stale-session");
   data.set("zausmivka_favorites_v1", '["test-product"]');
+  data.set("zausmivka_recent_v1", '["test-product"]');
   choose("necessary");
   assert.equal(allowsStorage("necessary"), true);
   assert.equal(allowsStorage("analytics"), false);
@@ -64,4 +65,5 @@ test("first visit does not write client storage; consent can be granted and revo
   assert.equal(allowsStorage("functional"), false);
   assert.equal(temp.has("zausmivka_analytics_session_v1"), false, "Revocation must clear session ID");
   assert.equal(data.has("zausmivka_favorites_v1"), false, "Revocation must clear functional storage");
+  assert.equal(data.has("zausmivka_recent_v1"),false,"Revocation clears viewing history");
 });
