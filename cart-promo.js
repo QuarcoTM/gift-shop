@@ -51,7 +51,8 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode, getGross, i
       });
       if (!response.ok) throw Error();
       const offer = await response.json();
-      if(offer&&getGross&&getGross()<Number(offer.min_subtotal_eur||0)){setPromo(null,"Минимална сума за кода: "+Number(offer.min_subtotal_eur).toFixed(2)+" €.");return;}
+      const gross=getGross?.();
+      if(offer&&gross!=null&&gross<Number(offer.min_subtotal_eur||0)){setPromo(null,"Минимална сума за кода: "+Number(offer.min_subtotal_eur).toFixed(2)+" €.");return;}
       if(offer?.category_id&&isEligible&&!isEligible(offer)){setPromo(null,"Кодът е само за подаръци от определена колекция.");return;}
       if (offer && typeof offer.code === "string" && ((Number.isInteger(offer.percent_off) && offer.percent_off>=1 && offer.percent_off<=100)||(offer.amount_off_eur!=null&&Number(offer.amount_off_eur)>0))) setPromo(offer);
       else setPromo(null, "Невалиден или изтекъл промокод.");

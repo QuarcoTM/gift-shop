@@ -2,7 +2,7 @@ import { sortPrice } from "./operations-ui.js?v=20261130-ops";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { discountedAmount, promoPayable, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130&ops=2";
+import { discountedAmount, promoPayable, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130&ops=3";
 import { gallery, wireGallery, initOffer } from "./store-ui.js?audit=20261130&ops=1";
 import { config } from "./site-config.js";
 import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130&ops=1";
@@ -410,6 +410,7 @@ function renderCart() {
   if (page !== "cart") return;
   const grid = $("#cart-page-items"), totalField = $("#cart-page-total");
   if (!grid || !totalField) return;
+  if(data.catalogState==="ready"&&appliedPromo&&setPromo&&!validOffer()){setPromo(null,"Количката вече не отговаря на условията на промокода.");return;}
   totalField.textContent = data.catalogState==="ready"||!data.cart.length?price(cartSubtotal()):"—";
   checkoutReview();
   checkoutAction();
@@ -520,7 +521,7 @@ function setupCheckout() {
     $(".cart-page")?.scrollIntoView({block:"start",behavior:"smooth"});
   });
   if ($("#promo-form")) setPromo = setupPromo({
-    getGross:cartSubtotal,isEligible:promoEligible,
+    getGross:()=>data.catalogState==="ready"?cartSubtotal():null,isEligible:offer=>data.catalogState!=="ready"||promoEligible(offer),
     savedCode: allowsStorage("necessary") && data.cart.length ? loadSaved(PROMO_KEY)[0] : null,
     isBusy: () => checkoutBusy,
     onChecking(value) { checkingPromo=value; checkoutAction(); },

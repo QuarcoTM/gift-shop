@@ -2,7 +2,7 @@ import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=1";
+import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=3";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
 
@@ -510,7 +510,8 @@ function promoView() {
     const active = promo.is_active && !expired;
     const end = promo.valid_until?.split("-").reverse().join(".");
     const validity = end ? (expired ? "Изтекъл на " : "До ") + end : "Без срок";
-    const status = (!promo.is_active ? "Деактивиран · "+validity : validity)+(promo.valid_from?" · От "+promo.valid_from:"")+(promo.max_uses?" · Лимит "+promo.max_uses:"")+(Number(promo.min_subtotal_eur)>0?" · Минимум "+money(promo.min_subtotal_eur):"");
+    const used=state.orders.filter(o=>String(o.promo_code||"").toLowerCase()===String(promo.code).toLowerCase()).length;
+    const status = (!promo.is_active ? "Деактивиран · "+validity : validity)+(promo.valid_from?" · От "+promo.valid_from:"")+(promo.valid_from&&promo.valid_from>today?" · Планиран":"")+(promo.max_uses?" · Използвания "+used+"/"+promo.max_uses+(used>=promo.max_uses?" (изчерпан)":""):"")+(Number(promo.min_subtotal_eur)>0?" · Минимум "+money(promo.min_subtotal_eur):"");
     const rows = active ? activeRows : historyRows;
     rows.push('<tr><td><strong>'+esc(promo.code)+'</strong></td><td>'+esc(promo.amount_off_eur!=null?money(promo.amount_off_eur):promo.percent_off+"%")+'</td><td>'+esc(status)+(promo.category_id?'<small>'+esc(state.categories.find(c=>c.id===promo.category_id)?.name||"Колекция")+'</small>':"")+'</td>'+
       '<td><button class="table-action" type="button" data-promo-action="'+(active?'pause':'resume')+'" data-promo-id="'+esc(promo.id)+'">'+(active?'Деактивирай':'Активирай')+'</button> '+

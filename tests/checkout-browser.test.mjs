@@ -18,7 +18,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'if(u.includes("gift_product_images"))return response([]);'+
     'if(u.includes("/functions/v1/econt-offices"))return response({offices:[{id:"1234",name:"София Център",city:"София",address:"София, ул. Тест 123"},{id:"9022",name:"Варна Център",city:"Варна",address:"Варна, ул. Тест 7"}]});'+
     'if(u.includes("/functions/v1/speedy-offices"))return response({offices:[{id:"23",name:"КЮСТЕНДИЛ",address:"гр. Кюстендил [2500] ул. Христо Ботев No 51"},{id:"385",name:"КЮСТЕНДИЛ - ЦЕНТЪР",address:"гр. Кюстендил [2500] ул. Цар Симеон I No 23"}]});'+
-    'if(u.includes("gift_lookup_promo"))return response(JSON.parse(opts.body).p_code==="код10"?{code:"КОД10",percent_off:10}:null);'+
+    'if(u.includes("gift_lookup_promo")){var code=JSON.parse(opts.body).p_code;return response(code==="код10"?{code:"КОД10",percent_off:10}:code==="fixed"?{code:"FIXED",percent_off:null,amount_off_eur:5,min_subtotal_eur:30,category_id:"11111111-1111-4111-8111-111111111111"}:code==="wrong"?{code:"WRONG",percent_off:10,category_id:"22222222-2222-4222-8222-222222222222"}:null);}'+
     'if(u.includes("gift_submit_promo_order")){var p=JSON.parse(opts.body);if(p.p_promo_code!=="КОД10"||p.p_expected_percent!==10||p.p_expected_subtotal!==39.8)throw Error("incorrect promo payload");return{ok:false,json:async()=>({code:"P1001",message:"expired"})}};'+
     'if(u.includes("gift_submit_order"))return response({order_code:"ZU-TEST-OK",subtotal_eur:39.8,shipping_pending:true});'+
     'return response([])};'+
@@ -30,6 +30,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'button.click();if(el("checkout-panel").hidden||!document.querySelector(".cart-page").hidden||!el("promo-input").getClientRects().length)throw Error("checkout step");'+
     'if(el("promo-input").form!==el("promo-form")||!el("checkout-form").contains(el("promo-input")))throw Error("promo form association");'+
     'await apply("invalid");if(el("promo-error").hidden)throw Error("missing error");'+
+    'await apply("fixed");if(!el("promo-error").hidden||!el("checkout-review-total").textContent.includes("34,80"))throw Error("fixed discount");el("promo-remove").click();await apply("wrong");if(el("promo-error").hidden)throw Error("wrong collection accepted");el("promo-remove").click();'+
     'await apply("код10");if(!el("promo-error").hidden||document.querySelector("[data-applied-promo]").textContent!=="КОД10"||!el("checkout-review-total").textContent.includes("35,82"))throw Error("discount missing");'+
     'if(el("promo-input").closest("details")||el("promo-remove").hidden||!document.querySelector("[data-promo-saving]").textContent.includes("−3,98"))throw Error("discount line or clear control missing");'+
     'el("promo-remove").click();if(el("promo-input").value||!document.querySelector("[data-promo-discount]").hidden||!el("checkout-review-total").textContent.includes("39,80"))throw Error("promo clearing failed");'+
