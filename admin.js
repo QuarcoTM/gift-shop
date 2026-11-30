@@ -1,8 +1,8 @@
-import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-ops";
+import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=3";
+import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=3&bulk=1";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
 

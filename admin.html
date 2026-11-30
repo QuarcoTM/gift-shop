@@ -11,7 +11,7 @@
   <title>Управление | За усмивка.</title>
   <link rel="icon" type="image/svg+xml" href="./assets/favicon.svg" />
 
-  <link rel="stylesheet" href="./admin.css?v=20261119-brand&amp;repair=20261130-2&amp;scroll=20261130-2&amp;audit=20261130-2&amp;ops=20261130-3" />
+  <link rel="stylesheet" href="./admin.css?v=20261119-brand&amp;repair=20261130-2&amp;scroll=20261130-2&amp;audit=20261130-2&amp;ops=20261130-3&amp;bulk=1" />
   <script>
     // A module download or startup error must never leave the loading screen indefinitely.
     (function(){
@@ -26,7 +26,7 @@
       window.setTimeout(fail,18000);
     })();
   </script>
-  <script id="admin-module" type="module" src="./admin.js?v=20261119-store&amp;repair=20261130-2&amp;scroll=20261130-2&amp;audit=20261130-2&amp;ops=20261130-3"></script>
+  <script id="admin-module" type="module" src="./admin.js?v=20261119-store&amp;repair=20261130-2&amp;scroll=20261130-2&amp;audit=20261130-2&amp;ops=20261130-3&amp;bulk=1"></script>
 <meta name="referrer" content="no-referrer" />
 </head>
 <body>
@@ -73,8 +73,8 @@
         <button type="button" class="nav-item" data-view="products"><span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-9 5 9 5 9-5-9-5Z"/><path d="M3 8v9l9 5 9-5V8"/><path d="M12 13v9"/></svg></span><span>Продукти</span><span id="nav-product-count" class="nav-count">0</span></button>
         <button type="button" class="nav-item" data-view="categories"><span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg></span><span>Колекции</span></button>
         <button type="button" class="nav-item" data-view="notices"><span class="nav-icon" aria-hidden="true">◉</span><span>Известия</span></button>
-        <button type="button" class="nav-item" data-view="stock"><span>Компоненти</span></button>
-        <button type="button" class="nav-item" data-view="inquiries"><span>Запитвания</span></button>
+        <button type="button" class="nav-item" data-view="stock"><span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3 9 5-9 5-9-5 9-5Z"/><path d="M3 8v9l9 5 9-5V8M12 13v9M7.5 5.5l9 5"/></svg></span><span>Компоненти</span></button>
+        <button type="button" class="nav-item" data-view="inquiries"><span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11a8 8 0 0 1-8 8H5l-3 3v-6a8 8 0 0 1 2-12 9 9 0 0 1 17 7Z"/><path d="M8 10h8M8 14h5"/></svg></span><span>Запитвания</span></button>
         <button type="button" class="nav-item" data-view="orders"><span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 7h12l1 13H5L6 7Z"/><path d="M9 9V6a3 3 0 0 1 6 0v3"/></svg></span><span>Поръчки</span><span id="nav-order-count" class="nav-count">0</span></button>
         <button type="button" class="nav-item" data-view="analytics"><span class="nav-icon"><svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15v-4"/><path d="M12 15V7"/><path d="M17 15V5"/></svg></span><span>Статистика</span></button>
         <button type="button" class="nav-item" data-view="promos"><span class="nav-icon" aria-hidden="true">%</span><span>Промокодове</span></button>

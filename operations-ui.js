@@ -1,4 +1,11 @@
-export function stockValue(components){return components.reduce((sum,c)=>sum+Math.round(Number(c.unit_cost)*100)*Number(c.units),0)/100}
+export function stockValue(components){return Math.round(components.reduce((sum,c)=>sum+Number(c.unit_cost)*Number(c.units),0)*100)/100}
+export function purchaseCost(units,amount,mode="unit"){
+ if(!Number.isSafeInteger(units)||units<0||!Number.isFinite(amount)||amount<0||!["unit","total"].includes(mode)||mode==="total"&&(units===0||Math.abs(amount*100-Math.round(amount*100))>1e-5))return null;
+ const unit=mode==="total"?Number((amount/units).toFixed(8)):Number(amount.toFixed(8));
+ const total=mode==="total"?amount:Math.round((unit*units+Number.EPSILON)*100)/100;
+ return {unit,total};
+}
+export function unitPrice(value){return new Intl.NumberFormat("bg-BG",{style:"currency",currency:"EUR",minimumFractionDigits:2,maximumFractionDigits:8}).format(Number(value)||0)}
 export function assemblyParts(items){
  const parts=new Map();
  for(const item of items)for(const p of item.assembly_snapshot||[]){const existing=parts.get(p.id)||{name:p.name,units:0};existing.units+=Number(p.units);parts.set(p.id,existing);}
