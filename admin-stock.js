@@ -5,9 +5,10 @@ export function createStockPanel({state,esc,money,formInput,dialog,dialogActions
     const components=state.components.map(c=>'<tr><td>'+esc(c.name)+'</td><td>'+c.units+'</td><td>'+esc(money(c.unit_cost))+'</td><td><button class="table-action" data-edit-part="'+esc(c.id)+'">Редактирай</button></td></tr>').join("");
     const sets=state.products.map(p=>{
       const lines=recipe(p);
-      const capacity=lines.length?Math.min(...lines.map(r=>Math.floor(part(r.component_id).units/r.units))):null;
-      const cost=lines.reduce((n,r)=>n+part(r.component_id).unit_cost*r.units,0);
-      return '<tr><td>'+esc(p.name)+'</td><td>'+(lines.length?esc(money(cost)):'—')+'</td><td>'+(lines.length?esc(money(p.price_eur-cost)):'—')+'</td><td>'+(capacity??'—')+'</td><td>'+Math.min(capacity??Infinity,p.stock_quantity)+'</td><td><button class="table-action" data-recipe="'+esc(p.id)+'">Състав</button></td></tr>';
+      const complete=lines.length>0&&lines.every(r=>part(r.component_id));
+      const capacity=lines.length?(complete?Math.min(...lines.map(r=>Math.floor(part(r.component_id).units/r.units))):0):null;
+      const cost=complete?lines.reduce((n,r)=>n+part(r.component_id).unit_cost*r.units,0):null;
+      return '<tr><td>'+esc(p.name)+'</td><td>'+(complete?esc(money(cost)):'—')+'</td><td>'+(complete?esc(money(p.price_eur-cost)):'—')+'</td><td>'+(capacity??'—')+'</td><td>'+Math.min(capacity??Infinity,p.stock_quantity)+'</td><td><button class="table-action" data-recipe="'+esc(p.id)+'">Състав</button></td></tr>';
     }).join("");
     return heading("СКЛАД","Компоненти и комплекти","Включи в себестойността и опаковъчните материали.",'<button class="primary-button" data-action="new-part">Нов компонент</button>')+
       '<section class="panel"><h2>Компоненти</h2><div class="table-scroll"><table class="data-table"><thead><tr><th>Име</th><th>Бройки</th><th>Цена за брой</th><th></th></tr></thead><tbody>'+components+'</tbody></table></div></section>'+

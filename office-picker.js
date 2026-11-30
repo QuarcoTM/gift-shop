@@ -1,3 +1,4 @@
+import { boundedFetch } from "./network.js?v=20261130-audit";
 /**
  * Courier office chooser.
  * Econt retains its official iframe map with origin-checked postMessage.
@@ -205,8 +206,8 @@ export function initOfficePicker(form) {
     feedback.textContent="Зареждане на офисите…";
     loading[courierKey]=(async()=>{
       try{
-        const response=await fetch(endpoints[courierKey],{
-          method:"GET",mode:"cors",cache:"default",signal:AbortSignal.timeout(15000)
+        const response=await boundedFetch(endpoints[courierKey],{
+          method:"GET",mode:"cors",cache:"default",
         });
         if(!response.ok)throw Error("Office directory: "+response.status);
         const result=await response.json();

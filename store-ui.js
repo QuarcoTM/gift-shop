@@ -1,3 +1,4 @@
+import { boundedFetch } from "./network.js?v=20261130-audit";
 export function gallery(images, name, escape, photo) {
   if (!images.length) return '<div class="product-page-photo">' + photo("", name) + '</div>';
   const slides = images.map((im,i) => '<button type="button" class="gift-slide" data-enlarge="'+i+'" aria-label="Увеличи снимка '+(i+1)+'">'+photo(im.image_url,im.alt_text||name,i ? "lazy":"eager")+'</button>').join("");
@@ -36,7 +37,7 @@ export function initOffer(config) {
     requestKey ||= crypto.randomUUID();
     submit.disabled=true; status.textContent="Изпращане…";
     try {
-      const response=await fetch(config.supabaseUrl+"/rest/v1/rpc/gift_ask_offer",{
+      const response=await boundedFetch(config.supabaseUrl+"/rest/v1/rpc/gift_ask_offer",{
         method:"POST",headers:{apikey:config.supabasePublishableKey,"Content-Type":"application/json"},
         body:JSON.stringify({p_id:requestKey,p_quantity:Number(fields.get("quantity")),p_budget:Number(fields.get("budget")),
           p_date:fields.get("needed_on"),p_occasion:fields.get("occasion"),p_contact:fields.get("contact")})});

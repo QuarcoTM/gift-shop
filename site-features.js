@@ -1,6 +1,7 @@
+import { boundedFetch } from "./network.js?v=20261130-audit";
 import { config } from "./site-config.js";
 import { CAMPAIGNS, campaignOf } from "./campaigns.js?v=20261119-new-year";
-import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix";
+import { initCookieManager, allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130";
 
 const API = String(config.supabaseUrl || "").replace(/\/+$/, "");
 const KEY = config.supabasePublishableKey;
@@ -127,7 +128,7 @@ function fetchCampaign(onCampaign) {
   const revision = campaignRevision;
   const controller = new AbortController();
   const deadline = setTimeout(() => controller.abort(), 8000);
-  inflightCampaign = fetch(API + "/rest/v1/gift_shop_settings?select=active_campaign&id=eq.main", {
+  inflightCampaign = boundedFetch(API + "/rest/v1/gift_shop_settings?select=active_campaign&id=eq.main", {
     headers: { apikey: KEY }, cache: "no-store", signal: controller.signal
   }).then(async response => {
     if (!response.ok) throw Error("Campaign HTTP " + response.status);
@@ -158,7 +159,7 @@ async function recordVisit() {
   if (!allowsStorage("analytics") || !API || !KEY) return;
   const path = sitePath();
   if (!path) return;
-  const result = await fetch(API + "/rest/v1/gift_visit_events", {
+  const result = await boundedFetch(API + "/rest/v1/gift_visit_events", {
     method: "POST",
     headers: { apikey: KEY, "Content-Type": "application/json", Prefer: "return=minimal" },
     body: JSON.stringify({ session_id: sessionId(), page_path: path }),

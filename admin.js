@@ -1,5 +1,6 @@
+import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { createStockPanel } from "./admin-stock.js?v=20261129";
+import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
 
@@ -50,16 +51,13 @@ function toast(text) {
 }
 function wait(on) {
   state.busy = on;
-  document.querySelectorAll("[data-busy]").forEach((item) => { item.disabled = on; });
+  document.querySelectorAll("[data-busy]").forEach(item=>{
+    if(on){if(!item.disabled){item.dataset.busyLock="1";item.disabled=true;}}
+    else if(item.dataset.busyLock==="1"){delete item.dataset.busyLock;item.disabled=false;}
+  });
 }
 
-async function adminFetch(url, options={}) {
-  const controller=new AbortController();
-  const timeout=setTimeout(()=>controller.abort(),12000);
-  try{return await fetch(url,{...options,signal:controller.signal});}
-  catch(error){if(error?.name==="AbortError")throw Error("Връзката със сървъра се забави. Опитай отново.");throw error;}
-  finally{clearTimeout(timeout);}
-}
+function adminFetch(url,options={}){return boundedFetch(url,options,15000);}
 function saveSession(session) {
   state.session = session;
   try { sessionStorage.setItem(STORE_KEY, JSON.stringify(session)); }
@@ -87,24 +85,25 @@ async function tokenRequest(grant, payload) {
   });
   return result;
 }
-async function refresh() {
+const refresh=singleFlight(async()=>{
   if (!state.session?.refresh_token) throw Error("Няма активна сесия.");
   return tokenRequest("refresh_token", { refresh_token: state.session.refresh_token });
-}
+});
 async function rest(path, method = "GET", payload = undefined, retry = true) {
   if (!state.session?.access_token) throw Error("Няма активна сесия.");
   if (Date.now() > state.session.expires_at - 45000) await refresh();
+  const usedToken=state.session.access_token;
   const response = await adminFetch(base + "/rest/v1/" + path, {
     method,
     headers: {
-      apikey: key, Authorization: "Bearer " + state.session.access_token,
+      apikey: key, Authorization: "Bearer " + usedToken,
       Accept: "application/json", "Content-Type": "application/json",
       ...(method === "POST" || method === "PATCH" ? { Prefer: "return=representation" } : {})
     },
     ...(payload === undefined ? {} : { body: JSON.stringify(payload) }),
     cache: "no-store"
   });
-  if (response.status === 401 && retry) { await refresh(); return rest(path, method, payload, false); }
+  if (response.status === 401 && retry) { if(state.session?.access_token===usedToken)await refresh(); return rest(path, method, payload, false); }
   const value = await response.json().catch(() => null);
   if (!response.ok) throw Error(value?.message || value?.hint || "Заявката не беше изпълнена (" + response.status + ").");
   return value;
@@ -201,18 +200,18 @@ async function finishMfa(form){
 }
 async function loadAll() {
   const requests = [
-    "gift_categories?select=*&order=sort_order.asc,name.asc&limit=500",
-    "gift_products?select=*&order=created_at.desc&limit=1000",
-    "gift_product_images?select=*&order=sort_order.asc&limit=2000",
-    "gift_orders?select=*&order=created_at.desc&limit=500",
-    "gift_order_items?select=*&order=created_at.desc&limit=2000",
+    "gift_categories?select=*&order=sort_order.asc,name.asc,id.asc",
+    "gift_products?select=*&order=created_at.desc,id.asc",
+    "gift_product_images?select=*&order=sort_order.asc,id.asc",
+    "gift_orders?select=*&order=created_at.desc,id.asc",
+    "gift_order_items?select=*&order=created_at.desc,id.asc",
     "gift_daily_analytics?select=day,pageviews,unique_sessions&order=day.desc&limit=90",
     "gift_page_analytics?select=day,page_path,pageviews,unique_sessions&order=day.desc&limit=700",
     "gift_shop_settings?select=id,active_campaign,checkout_enabled,contact_email&id=eq.main&limit=1",
-    "gift_components?select=*&order=name","gift_recipes?select=*","gift_inquiries?select=*&order=created_at.desc&limit=500",
-    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*"
+    "gift_components?select=*&order=name,id.asc","gift_recipes?select=*&order=product_id.asc,component_id.asc","gift_inquiries?select=*&order=created_at.desc,id.asc",
+    "gift_promo_codes?select=id,code,percent_off,valid_until,is_active&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*"
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus] = await Promise.all(requests.map((path) => rest(path)));
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
   Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.categories = categories || [];
   state.products = products || [];
@@ -229,7 +228,10 @@ async function loadAll() {
 async function reload() {
   wait(true);
   try { await loadAll(); render(); }
-  catch (error) { toast(readableError(error)); }
+  catch (error) {
+    $("#workspace-content").innerHTML='<section class="panel"><div class="panel-header"><div><h2>Данните не се заредиха</h2><p>'+esc(readableError(error))+'</p></div><button type="button" class="primary-button" data-action="refresh-orders">Опитай отново</button></div></section>';
+    toast(readableError(error));
+  }
   finally { wait(false); }
 }
 function heading(label, title, description, action = "") {
@@ -638,7 +640,7 @@ function closeMenu() {
   syncOverlayScroll();
 }
 function setView(view) {
-  if (!pages[view]) return;
+  if (!pages[view] || state.busy) return;
   state.view = view;
   closeMenu();
   render();
@@ -961,7 +963,10 @@ async function saveForm(form) {
       const payload = { ...packageFields,...(sku?{sku}:{}),compare_at_price_eur:previous,promo_until:previous===null?null:promoUntil, name, slug, category_id: f.get("category_id"), description: String(f.get("description") || "").trim(),
         price_eur: amount, contents:String(f.get("contents")||"").trim(), featured_slot:Number(f.get("featured_slot"))||null, packed_photo:f.get("packed_photo")||null, is_published: publish,
         ...(!id || state.products.find(p=>p.id===id)?.stock_quantity!==stock ? {stock_quantity:stock}:{}) };
-      const result = await rest("gift_products" + (id ? "?id=eq." + encodeURIComponent(id) : ""), id ? "PATCH" : "POST", payload);
+      const original=state.products.find(p=>p.id===id);
+      const stockGuard=id&&Object.hasOwn(payload,"stock_quantity")?"&stock_quantity=eq."+Number(original?.stock_quantity):"";
+      const result = await rest("gift_products" + (id ? "?id=eq." + encodeURIComponent(id)+stockGuard : ""), id ? "PATCH" : "POST", payload);
+      if(!result?.length)throw Error("Продуктът или наличността се промени. Обнови данните и опитай отново.");
       const savedId = id || result?.[0]?.id;
       await loadAll();
       render();
@@ -974,7 +979,8 @@ async function saveForm(form) {
       const order = Number(f.get("sort_order"));
       if (!Number.isInteger(order) || order < 0) throw Error("Редът трябва да е цяло число, не по-малко от нула.");
       const payload = { name, slug, description: String(f.get("description") || "").trim(), sort_order: order, is_active: form.elements.is_active.checked };
-      await rest("gift_categories" + (id ? "?id=eq." + encodeURIComponent(id) : ""), id ? "PATCH" : "POST", payload);
+      const saved=await rest("gift_categories" + (id ? "?id=eq." + encodeURIComponent(id) : ""), id ? "PATCH" : "POST", payload);
+      if(!saved?.length)throw Error("Колекцията не беше записана.");
       $("#editor-dialog").close(); await loadAll(); render(); toast("Колекцията е запазена.");
     }
   } catch (error) { toast(readableError(error)); }
@@ -1064,9 +1070,10 @@ async function removeImage(id) {
 function handleClick(event) {
   const button = event.target.closest("button");
   if (!button) return;
+  if(state.busy && button.closest("#admin-root, #editor-dialog"))return;
   if(button.dataset.editPart || button.dataset.action==="new-part")return stockPanel.editPart(button.dataset.editPart);
   if(button.dataset.recipe)return stockPanel.editRecipe(button.dataset.recipe);
-  if(button.dataset.handleInquiry)return rest("gift_inquiries?id=eq."+button.dataset.handleInquiry,"PATCH",{handled:true}).then(reload).catch(e=>toast(readableError(e)));
+  if(button.dataset.handleInquiry){wait(true);return rest("gift_inquiries?id=eq."+button.dataset.handleInquiry,"PATCH",{handled:true}).then(reload).catch(e=>toast(readableError(e))).finally(()=>wait(false));}
   if(button.dataset.action==="edit-contact")return dialog("Публичен контакт","НАСТРОЙКИ",'<form data-kind="contact">'+formInput("Имейл за клиенти","email",state.contactEmail,"email")+dialogActions()+'</form>');
   if (button.dataset.promoAction) return togglePromo(button.dataset.promoId,button.dataset.promoAction==="resume");
   if (button.dataset.removePromo) return removePromo(button.dataset.removePromo);
@@ -1136,8 +1143,9 @@ const closeOnDesktop=()=>{if(desktopAdmin.matches)closeMenu()};
 if(desktopAdmin.addEventListener)desktopAdmin.addEventListener("change",closeOnDesktop);else desktopAdmin.addListener(closeOnDesktop);
 document.addEventListener("keydown",event=>{if(event.key==="Escape"&&$("#sidebar").classList.contains("mobile-open")&&!document.querySelector("dialog[open]")){closeMenu();$("#mobile-menu-button").focus({preventScroll:true});}});
 $("#sidebar-shade").addEventListener("click", closeMenu);
-$("#dialog-close").addEventListener("click", () => $("#editor-dialog").close());
+$("#dialog-close").addEventListener("click", () => {if(!state.busy)$("#editor-dialog").close();});
 document.addEventListener("click", handleClick);
+$("#editor-dialog").addEventListener("cancel",event=>{if(state.busy)event.preventDefault();});
 $("#editor-dialog").addEventListener("submit", (event) => {
   if (event.target.matches("form[data-order-action]")) { event.preventDefault(); submitOrderAction(event.target); }
   else if (event.target.matches("form[data-kind]")) { event.preventDefault(); saveForm(event.target); }

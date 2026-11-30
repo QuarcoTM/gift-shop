@@ -1,11 +1,12 @@
+import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
-import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout";
-import { gallery, wireGallery, initOffer } from "./store-ui.js";
+import { discountedAmount, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130";
+import { gallery, wireGallery, initOffer } from "./store-ui.js?audit=20261130";
 import { config } from "./site-config.js";
-import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix";
+import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
-import { allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix";
-import { initOfficePicker } from "./office-picker.js?v=20261118-o";
+import { allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130";
+import { initOfficePicker } from "./office-picker.js?v=20261118-o&audit=20261130";
 
 const $ = (selector) => document.querySelector(selector);
 const $$ = (selector) => Array.from(document.querySelectorAll(selector));
@@ -400,9 +401,12 @@ function renderCart() {
   if (page !== "cart") return;
   const grid = $("#cart-page-items"), totalField = $("#cart-page-total");
   if (!grid || !totalField) return;
-  totalField.textContent = price(cartSubtotal());
+  totalField.textContent = data.catalogState==="ready"||!data.cart.length?price(cartSubtotal()):"—";
   checkoutReview();
   checkoutAction();
+  if(data.cart.length && data.catalogState!=="ready"){
+    grid.innerHTML = '<div class="catalog-empty"><h2>'+(data.catalogState==="error"?"Количката временно не може да се зареди.":"Зареждаме количката…")+'</h2><p>Запазихме избраните подаръци.</p>'+(data.catalogState==="error"?'<button class="button button-dark" data-retry>Опитай отново</button>':"")+'</div>';return;
+  }
   if (!data.cart.length) {
     grid.innerHTML = '<div class="catalog-empty"><span class="catalog-empty-mark" aria-hidden="true">♡</span><h2>Количката е празна.</h2><p>Избери подарък от колекциите.</p><a class="button button-dark" href="./products/">Виж подаръците <span aria-hidden="true"></span></a></div>';
     return;
@@ -441,7 +445,7 @@ function checkoutAction() {
   if (page !== "cart") return;
   const button = $("#checkout-button"), status = $("#checkout-status");
   if (!button || !status) return;
-  const validCart = data.cart.length>0 && data.cart.every((entry)=>
+  const validCart = data.catalogState==="ready" && data.cart.length>0 && data.cart.every((entry)=>
     productById(entry.id)?.stock_quantity >= entry.qty && entry.qty>0);
   button.disabled = checkingPromo || checkoutBusy || (checkoutEnabled && !validCart);
   button.textContent = checkoutEnabled ? "Продължи към поръчка" : "Преглед на формата";
@@ -533,7 +537,7 @@ function setupCheckout() {
       document.getElementById("checkout-office-picker")?.focus();
       return;
     }
-    if (!data.cart.length || !data.cart.every(entry=>productById(entry.id)?.stock_quantity>=entry.qty)){
+    if (data.catalogState!=="ready" || !data.cart.length || !data.cart.every(entry=>productById(entry.id)?.stock_quantity>=entry.qty)){
       checkoutError("Количката се промени. Провери продуктите преди изпращане.");return;
     }
     checkoutBusy=true;
@@ -562,13 +566,13 @@ function setupCheckout() {
     }
     try {
       const endpoint = appliedPromo ? "/rest/v1/rpc/gift_submit_promo_order" : "/rest/v1/rpc/gift_submit_order";
-      const response=await fetch(config.supabaseUrl.replace(/\/+$/,"")+endpoint,{
+      const response=await boundedFetch(config.supabaseUrl.replace(/\/+$/,"")+endpoint,{
         method:"POST",
         headers:{apikey:config.supabasePublishableKey,"Content-Type":"application/json",Accept:"application/json"},
         body:JSON.stringify(payload),
         cache:"no-store"
       });
-      const value=await response.json().catch(()=>null);
+      const value=await response.json();
       if (!response.ok || !value?.order_code) {
         if (value?.code === "P1001") {
           setPromo(null, "Невалиден или изтекъл промокод.");
@@ -598,7 +602,7 @@ function setupCheckout() {
       $("#checkout-success").scrollIntoView({block:"start",behavior:"smooth"});
       // The customer can always use the personal link even when mail is not configured.
       // Never claim an email was delivered before the server confirms success.
-      fetch(config.supabaseUrl.replace(/\/+$/,"")+"/functions/v1/order-management",{
+      boundedFetch(config.supabaseUrl.replace(/\/+$/,"")+"/functions/v1/order-management",{
         method:"POST",headers:{"Content-Type":"application/json"},
         body:JSON.stringify({action:"receipt",token:managementToken}),cache:"no-store"
       }).then(response=>response.json()).then(result=>{
@@ -714,7 +718,7 @@ function initUI() {
 
 async function publicTable(query) {
   const url = config.supabaseUrl.replace(/\/+$/, "") + "/rest/v1/" + query;
-  const response = await fetch(url, {
+  const response = await boundedFetch(url, {
     headers: { apikey: config.supabasePublishableKey, Accept: "application/json" },
     cache: "no-store"
   });
@@ -732,15 +736,21 @@ async function catalogRows(query,limit) {
     if(batch.length<limit)return rows;
   }
 }
-async function loadCatalog() {
-  if (!config.supabaseUrl || !config.supabasePublishableKey) return;
+let catalogLoading=null;
+function loadCatalog(){
+  if(catalogLoading)return catalogLoading;
+  catalogLoading=loadCatalogOnce().finally(()=>{catalogLoading=null});return catalogLoading;
+}
+async function loadCatalogOnce() {
+  data.catalogState="loading";renderCatalog();renderCart();checkoutAction();
+  if (!config.supabaseUrl || !config.supabasePublishableKey){data.catalogState="error";renderCatalog();renderCart();return;}
   try {
     const [categories, products, images, capacities, publication] = await Promise.all([
       catalogRows("gift_categories?select=id,name,slug,description&is_active=eq.true&order=sort_order.asc,id.asc",250),
       catalogRows("gift_products?select=id,name,slug,description,price_eur,stock_quantity,category_id,is_published,contents,featured_slot,packed_photo,sku,compare_at_price_eur,promo_until&is_published=eq.true&order=created_at.desc,id.asc",100),
       catalogRows("gift_product_images?select=id,product_id,image_url,alt_text,sort_order&order=sort_order.asc,id.asc",500),
       catalogRows("rpc/gift_store_capacity?order=product_id.asc",500),
-      fetch(new URL("./store-publication.json",document.baseURI),{cache:"no-cache"}).then(r=>r.json()).catch(()=>({}))
+      boundedFetch(new URL("./store-publication.json",document.baseURI),{cache:"no-cache"}).then(r=>r.json()).catch(()=>({}))
     ]);
     publishedProducts=new Set(publication.ids||[]);
     const available=new Map(capacities.map(row=>[row.product_id,row.available]));

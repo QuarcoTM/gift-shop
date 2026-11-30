@@ -1,3 +1,4 @@
+import { boundedFetch } from "./network.js?v=20261130-audit";
 import { config } from "./site-config.js";
 
 export function discountedAmount(gross, percent = 0) {
@@ -39,13 +40,13 @@ export function setupPromo({onChange, onChecking, isBusy, savedCode}) {
     applyButton.disabled = true;
 
     try {
-      const response = await fetch(config.supabaseUrl + "/rest/v1/rpc/gift_lookup_promo", {
+      const response = await boundedFetch(config.supabaseUrl + "/rest/v1/rpc/gift_lookup_promo", {
         method: "POST", headers: {apikey: config.supabasePublishableKey, "Content-Type": "application/json"},
         body: JSON.stringify({p_code: code}), cache: "no-store"
       });
       if (!response.ok) throw Error();
       const offer = await response.json();
-      if (offer && typeof offer.code === "string" && Number.isInteger(offer.percent_off)) setPromo(offer);
+      if (offer && typeof offer.code === "string" && Number.isInteger(offer.percent_off) && offer.percent_off>=1 && offer.percent_off<=100) setPromo(offer);
       else setPromo(null, "Невалиден или изтекъл промокод.");
     } catch {
       errorMessage.textContent = "Не успяхме да проверим кода. Опитай отново.";

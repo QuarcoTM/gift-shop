@@ -1,13 +1,15 @@
+import { boundedFetch } from "./network.js?v=20261130-audit";
 import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
 import { config } from "./site-config.js";
 const api=config.supabaseUrl.replace(/\/+$/,"")+"/functions/v1/order-management";
 const $=(selector)=>document.querySelector(selector);
 const money=(value)=>new Intl.NumberFormat("bg-BG",{style:"currency",currency:"EUR"}).format(Number(value)||0);
 const labels={pending:"Нова",confirmed:"Потвърдена",preparing:"Подготвя се",shipped:"Изпратена",delivered:"Доставена",cancelled:"Отказана"};
-const token=decodeURIComponent((location.hash.match(/^#token=([^&]+)/)||[])[1]||"");
+let token="";
+try{token=decodeURIComponent((location.hash.match(/^#token=([^&]+)/)||[])[1]||"");}catch{/* Invalid link: use email recovery instead. */}
 let busy=false;
 async function call(action,fields={}){
-  const response=await fetch(api,{
+  const response=await boundedFetch(api,{
     method:"POST",headers:{"Content-Type":"application/json"},
     body:JSON.stringify({action,token,...fields}),cache:"no-store",referrerPolicy:"no-referrer"
   });
