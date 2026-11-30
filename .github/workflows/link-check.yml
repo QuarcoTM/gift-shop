@@ -1,0 +1,22 @@
+name: Check live store links
+on:
+  schedule:
+    - cron: '25 5 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  links:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check links
+        run: python3 scripts/check-links.py --live
+      - name: Publish report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: link-check-report
+          path: link-report.json
+          if-no-files-found: warn

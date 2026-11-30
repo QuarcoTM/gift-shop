@@ -23,6 +23,8 @@ jobs:
         with:
           node-version: '22'
       - run: node scripts/publish-store.mjs
+      - name: Check generated product and catalogue links
+        run: python3 scripts/check-links.py
       - name: Publish changed pages
         env:
           GH_TOKEN: ${{ github.token }}

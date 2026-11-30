@@ -17,6 +17,9 @@ jobs:
       - name: Run syntax and structure checks
         run: npm run check
 
+      - name: Check internal links and assets
+        run: python3 scripts/check-links.py
+
       - name: Browser smoke — all six holiday themes on mobile
         run: node tests/browser-smoke.mjs
 

@@ -43,7 +43,7 @@ export function createOperations({state,esc,money,heading,metric,formInput,dialo
    row("Запитвания",pending+" необработени",'<button class="table-action" data-view="inquiries">Отвори</button>')+
    row("Ниски наличности",low.length?low.map(c=>c.name+" ("+c.units+"/"+(c.min_units||0)+")").join(", "):"Няма",'<button class="table-action" data-view="stock">Склад</button>')+
    row("Неуспешни имейли",String(mail),'<button class="table-action" data-view="settings">Настройки</button>')+'</section>'+
-   '<section class="panel ops-panel"><h2>Технически мониторинг</h2><p>HTTP проверки на всеки 5 минути. Данните се пазят 30 дни.</p>'+
+   '<section class="panel ops-panel"><h2>Технически мониторинг</h2><p>HTTP проверки на всеки 5 минути. Данните се пазят 30 дни.</p><p><a href="https://github.com/QuarcoTM/gift-shop/actions/workflows/link-check.yml" target="_blank" rel="noopener noreferrer">Проверки на линковете · дневен отчет</a></p>'+
    latest.map((c,i)=>row(i?"Админ панел":"Магазин",c?(c.ok?"Достъпен":"Проблем")+" · "+(c.status_code||"без HTTP отговор")+" · "+new Date(c.checked_at).toLocaleString("bg-BG"):"Все още няма завършена проверка")).join("")+
    '<h3>Грешки в интерфейса днес</h3>'+(errors.length?errors.map(e=>row(e.area+" · "+e.kind,String(e.occurrences))).join(""):"<p>Няма регистрирани събития.</p>")+'<p>Отчитат се само категории на грешки, без лични данни. HTTP достъпността не доказва, че всички операции работят.</p></section>';
  }
