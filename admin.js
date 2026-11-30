@@ -17,7 +17,7 @@ const escapes = { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&
 const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => escapes[c]);
 const statuses = { pending: "Нова", confirmed: "Потвърдена", preparing: "Подготовка", shipped: "Изпратена", delivered: "Доставена", cancelled: "Отказана" };
 const pages = { promos:"Промокодове", stock:"Компоненти", inquiries:"Запитвания", dashboard: "Общ преглед", products: "Продукти", categories: "Колекции", orders: "Поръчки", analytics: "Статистика", campaigns: "Празнична визия", branding: "Бранд материали", settings: "Настройки" };
-const state = { promos:[], components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: new URLSearchParams(location.search).get("view")==="promos" ? "promos" : "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", busy: false };
+const state = { promos:[], components:[], recipes:[], inquiries:[], contactEmail:"", session: null, categories: [], products: [], images: [], orders: [], orderItems: [], dailyStats: [], pageStats: [], campaign: "christmas", checkoutEnabled: false, view: new URLSearchParams(location.search).get("view")==="promos" ? "promos" : "dashboard", search: "", productFilter: "all", orderSearch: "", orderFilter: "all", orderPage: 0, busy: false };
 let toastTimer = null;
 
 function safeImage(url) {
@@ -391,17 +391,20 @@ function filteredOrders() {
       (filter==="attention" && (o.status==="pending" || returnNeedsAction(o))) ||
       (o.status===filter);
     if (!fits) return false;
-    const haystack=normalizedOrderSearch([orderCode(o),o.customer_name,o.customer_phone,
-      o.customer_email,o.delivery_city,o.waybill_number,o.delivery_address].join(" "));
-    return !query || haystack.includes(query);
+    const fields=[orderCode(o),o.customer_name,o.customer_phone,
+      o.customer_email,o.delivery_city,o.waybill_number,o.delivery_address];
+    return !query || fields.some(value=>normalizedOrderSearch(value).includes(query));
   });
 }
 function orderList() {
   const filtered=filteredOrders();
+  const pageSize=50, pageCount=Math.max(1,Math.ceil(filtered.length/pageSize));
+  state.orderPage=Math.min(Math.max(0,state.orderPage),pageCount-1);
+  const visible=filtered.slice(state.orderPage*pageSize,(state.orderPage+1)*pageSize);
   return (filtered.length ?
     '<div class="table-scroll"><table class="data-table order-table"><thead><tr>' +
     '<th>ПОРЪЧКА</th><th>КЛИЕНТ</th><th>ДОСТАВКА</th><th>СУМА ЗА ПРОДУКТИ</th><th>СТАТУС</th><th></th>' +
-    '</tr></thead><tbody>' + filtered.map(o=>
+    '</tr></thead><tbody>' + visible.map(o=>
       '<tr><td><strong>' + esc(orderCode(o)) + '</strong><small>' + esc(date(o.created_at)) + '</small></td>' +
       '<td><strong>' + esc(o.customer_name) + '</strong><small>' + esc(o.customer_phone) + '</small><small>' + esc(o.customer_email || "—") + '</small></td>' +
       '<td>' + esc(o.delivery_courier==="econt" ? "Еконт" : o.delivery_courier==="speedy" ? "Спиди" : "Куриер") +
@@ -418,7 +421,7 @@ function orderList() {
       "Когато активираме приемането на заявки, поръчките ще се появяват тук.")) +
     '<div class="table-bottom"><span>' + esc(number(filtered.length)) +
     ' от ' + esc(number(state.orders.length)) +
-    ' поръчки</span><span>Сортирани от най-новите</span></div>';
+    ' поръчки</span><span>Сортирани от най-новите</span></div>'+(pageCount>1?'<div class="table-bottom"><button class="secondary-button" data-order-page="-1" '+(state.orderPage===0?"disabled":"")+'>Предишни</button><span>Страница '+number(state.orderPage+1)+' от '+number(pageCount)+'</span><button class="secondary-button" data-order-page="1" '+(state.orderPage===pageCount-1?"disabled":"")+'>Следващи</button></div>':"");
 }
 function orders() {
   const newOrders=state.orders.filter(o=>o.status==="pending").length;
@@ -850,7 +853,7 @@ function openOrder(id) {
        esc(date(o.customer_shipping_confirmed_at)) + '</p>' : '') +
     '<div class="order-steps">' + orderStep(o) + '</div>' +
     orderReturnActions(o) +
-    '<p class="order-admin-notice">Статусите се обновяват в базата. Автоматични имейли и товарителници още не се изпращат от този панел.</p></div>';
+    '<p class="order-admin-notice">Статусите се обновяват в базата. При изпращане се планира имейл до клиента, ако служебната поща е настроена. Товарителницата засега се въвежда ръчно.</p></div>';
   dialog("Поръчка "+orderCode(o),"ПОРЪЧКИ / ДЕТАЙЛИ",html);
 }
 async function submitOrderAction(form) {
@@ -1085,6 +1088,7 @@ function handleClick(event) {
   if (button.dataset.view) return setView(button.dataset.view);
   if (button.dataset.editProduct) return openProduct(button.dataset.editProduct);
   if (button.dataset.editCategory) return openCategory(button.dataset.editCategory);
+  if (button.dataset.orderPage) {state.orderPage+=Number(button.dataset.orderPage);$("#orders-data-panel").innerHTML=orderList();return;}
   if (button.dataset.order) return openOrder(button.dataset.order);
   if (button.dataset.orderCopy) return copyOrderDelivery(button.dataset.orderCopy);
   if (button.dataset.action === "refresh-orders") return reload();
@@ -1152,7 +1156,7 @@ $("#editor-dialog").addEventListener("submit", (event) => {
 });
 document.addEventListener("change", (event) => {
   if (event.target.id === "order-filter") {
-    state.orderFilter = event.target.value;
+    state.orderFilter = event.target.value;state.orderPage=0;
     $("#orders-data-panel").innerHTML = orderList();
   } else if (event.target.id === "product-filter") {
     state.productFilter = event.target.value;
@@ -1164,7 +1168,7 @@ document.addEventListener("change", (event) => {
 });
 document.addEventListener("input", (event) => {
   if (event.target.id === "order-search") {
-    state.orderSearch = event.target.value;
+    state.orderSearch = event.target.value;state.orderPage=0;
     $("#orders-data-panel").innerHTML = orderList();
   } else if (event.target.id === "product-search") {
     state.search = event.target.value;
