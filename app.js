@@ -6,8 +6,8 @@ import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=2026
 import { discountedAmount, promoPayable, renderPromoDiscount, setupPromo } from "./cart-promo.js?v=checkout&audit=20261130&ops=3";
 import { gallery, wireGallery, initOffer } from "./store-ui.js?audit=20261130&ops=1";
 import { config } from "./site-config.js";
-import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130&ops=1&source=1";
-import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
+import { initSiteFeatures } from "./site-features.js?v=20261130-brand-fix&audit=20261130&ops=1&source=1&photos=20261204-photos2";
+import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year&photos=20261204-photos2";
 import { allowsStorage } from "./cookie-consent.js?v=20261130-brand-fix&audit=20261130&ops=1&source=1";
 import { initOfficePicker } from "./office-picker.js?v=20261118-o&audit=20261130";
 

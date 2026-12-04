@@ -7,7 +7,7 @@ import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-a
 import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
 import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=3&bulk=1";
 import { config } from "./site-config.js";
-import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year";
+import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year&photos=20261204-photos2";
 
 /* Store operations use only the public publishable key. Authorization is enforced
    by Supabase Auth + database/storage RLS; never by hiding interface elements. */

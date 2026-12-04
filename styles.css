@@ -719,13 +719,13 @@ html[data-campaign] .home-season-image img{transition:opacity .25s ease}
 
 
 /* Instant, script-independent seasonal artwork and copy. No splash, no hidden page. */
-html[data-campaign="christmas"]{--instant-season-photo:url("./assets/images/christmas.webp")}
-html[data-campaign="easter"]{--instant-season-photo:url("./assets/images/easter.webp")}
-html[data-campaign="valentine"]{--instant-season-photo:url("./assets/images/valentine.webp")}
-html[data-campaign="womens_day"]{--instant-season-photo:url("./assets/images/womens_day.webp")}
-html[data-campaign="martenitsa"]{--instant-season-photo:url("./assets/images/martenitsa.webp")}
-html[data-campaign="everyday"]{--instant-season-photo:url("./assets/images/everyday.webp")}
-html:not([data-campaign]){--instant-season-photo:url("./assets/images/everyday.webp")}
+html[data-campaign="christmas"]{--instant-season-photo:url("./assets/images/christmas.webp?v=20261204-photos2")}
+html[data-campaign="easter"]{--instant-season-photo:url("./assets/images/easter.webp?v=20261204-photos2")}
+html[data-campaign="valentine"]{--instant-season-photo:url("./assets/images/valentine.webp?v=20261204-photos2")}
+html[data-campaign="womens_day"]{--instant-season-photo:url("./assets/images/womens_day.webp?v=20261204-photos2")}
+html[data-campaign="martenitsa"]{--instant-season-photo:url("./assets/images/martenitsa.webp?v=20261204-photos2")}
+html[data-campaign="everyday"]{--instant-season-photo:url("./assets/images/everyday.webp?v=20261204-photos2")}
+html:not([data-campaign]){--instant-season-photo:url("./assets/images/everyday.webp?v=20261204-photos2")}
 /* In each group, exactly one pre-rendered copy is visible before any asynchronous scripts run. */
 [data-season-content]{display:none!important}
 html[data-campaign="christmas"] [data-season-content="christmas"],
@@ -872,7 +872,7 @@ html[data-campaign="everyday"] .hero-image{background-color:#d2c0ad}
 /* Permanent holiday categories: the active season is promoted, never substituted. */
 html[data-campaign="new_year"]{
   --campaign-ink:#23414a;--campaign-art:#b4a084;--campaign-art-light:#ece4d0;
-  --instant-season-photo:url("./assets/images/new_year.avif");
+  --instant-season-photo:url("./assets/images/new_year.avif?v=20261204-photos2");
 }
 html[data-campaign="new_year"] .home-season{background:#23414a}
 html[data-campaign="new_year"] .hero-image{background-color:#d2c0ad}

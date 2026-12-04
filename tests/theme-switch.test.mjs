@@ -99,8 +99,8 @@ test("active holiday switches actual headlines, category links and local picture
   assert.match(selectors.get(".hero-copy h1").innerHTML,/Великден/);
   assert.match(selectors.get(".desktop-nav .nav-season").textContent,/Великден/);
   assert.equal(heroImg.src,permanentBadge,"Seasonal changes must never overwrite the hero logo");
-  assert.ok(cardImg.src.endsWith("/assets/images/easter.webp"));
-  assert.ok(seasonImg.src.endsWith("/assets/images/easter.webp"));
+  assert.ok(cardImg.src.endsWith("/assets/images/easter.webp?v=20261204-photos2"));
+  assert.ok(seasonImg.src.endsWith("/assets/images/easter.webp?v=20261204-photos2"));
   assert.ok(links.every(x=>x.href.includes("category=velikden")));
   assert.match(card.children.get(".collection-title").innerHTML,/Великден/);
 
@@ -113,8 +113,8 @@ test("active holiday switches actual headlines, category links and local picture
   assert.equal(page.documentElement.dataset.campaign,"new_year");
   assert.match(selectors.get(".hero-copy h1").innerHTML,/Нова година/);
   assert.equal(heroImg.src,permanentBadge,"New Year must not overwrite the hero logo");
-  assert.ok(cardImg.src.endsWith("/assets/images/new_year.avif"));
-  assert.ok(seasonImg.src.endsWith("/assets/images/new_year.avif"));
+  assert.ok(cardImg.src.endsWith("/assets/images/new_year.avif?v=20261204-photos2"));
+  assert.ok(seasonImg.src.endsWith("/assets/images/new_year.avif?v=20261204-photos2"));
   assert.ok(links.every(x=>x.href.includes("category=nova-godina")));
 
   Channel.current.messageHandler({data:{type:"campaign-changed",key:"valentine"}});
