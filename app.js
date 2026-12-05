@@ -767,26 +767,60 @@ function initUI() {
   initOffer(config);
   const menuButton = $(".menu-trigger"), mobileMenu = $("#mobile-nav");
   if (menuButton && mobileMenu) {
-    const closeMobileMenu=()=>{
+    const desktop=window.matchMedia("(min-width:1131px)");
+    const reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+    let closeTimer;
+    const icon=menuButton.querySelector("svg");
+    if(icon)icon.innerHTML='<path class="menu-line-top" d="M3 6h18"/><path class="menu-line-mid" d="M3 12h18"/><path class="menu-line-bottom" d="M3 18h18"/>';
+    const setExpanded=open=>{
+      menuButton.setAttribute("aria-expanded",String(open));
+      menuButton.setAttribute("aria-label",open?"Затвори менюто":"Отвори менюто");
+    };
+    const finishClose=()=>{
+      clearTimeout(closeTimer);
       mobileMenu.hidden=true;
-      menuButton.setAttribute("aria-expanded","false");
+      mobileMenu.inert=false;
+      mobileMenu.classList.remove("menu-collapsed");
       syncOverlayScroll();
     };
-    menuButton.addEventListener("click", () => {
-      mobileMenu.hidden = !mobileMenu.hidden;
-      menuButton.setAttribute("aria-expanded", String(!mobileMenu.hidden));
+    const closeMobileMenu=(immediate=false)=>{
+      clearTimeout(closeTimer);
+      setExpanded(false);
+      if(mobileMenu.contains(document.activeElement))menuButton.focus({preventScroll:true});
+      if(immediate||reduced.matches||desktop.matches||mobileMenu.hidden){finishClose();return;}
+      mobileMenu.inert=true;
+      mobileMenu.classList.add("menu-collapsed");
+      // Keep the existing background lock until the closing transition finishes.
+      closeTimer=setTimeout(finishClose,210);
+    };
+    const openMobileMenu=()=>{
+      clearTimeout(closeTimer);
+      if(desktop.matches)return;
+      if(mobileMenu.hidden){
+        mobileMenu.classList.add("menu-collapsed");
+        mobileMenu.hidden=false;
+        syncOverlayScroll();
+        // Establish the fully clipped start state before expanding the overlay.
+        void getComputedStyle(mobileMenu).clipPath;
+      }
+      mobileMenu.inert=false;
+      setExpanded(true);
+      mobileMenu.classList.remove("menu-collapsed");
       syncOverlayScroll();
+    };
+    menuButton.addEventListener("click",()=>{
+      if(menuButton.getAttribute("aria-expanded")==="true")closeMobileMenu();
+      else openMobileMenu();
     });
-    mobileMenu.addEventListener("click", (event) => {
-      if (event.target.closest("a")) closeMobileMenu();
+    mobileMenu.addEventListener("click",event=>{
+      if(event.target.closest("a"))closeMobileMenu(true);
     });
     document.addEventListener("keydown",event=>{
       if(event.key==="Escape"&&!mobileMenu.hidden&&!document.querySelector("dialog[open]")){
         closeMobileMenu();menuButton.focus({preventScroll:true});
       }
     });
-    const desktop=window.matchMedia("(min-width:1131px)");
-    const closeOnDesktop=()=>{if(desktop.matches)closeMobileMenu()};
+    const closeOnDesktop=()=>{if(desktop.matches)closeMobileMenu(true)};
     if(desktop.addEventListener)desktop.addEventListener("change",closeOnDesktop);
     else desktop.addListener(closeOnDesktop);
   }
