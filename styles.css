@@ -1326,3 +1326,7 @@ body{line-height:1.5}
  .collection-card:hover img,.collection-card-large:hover .seasonal-photo{transform:none}
  .collection-card:hover .collection-title{text-decoration:none}
 }
+
+/* Stable fallback for a failed product image, including a gallery thumbnail. */
+.gift-slide .photo-unavailable,.gift-thumbs .photo-unavailable{min-height:0;aspect-ratio:1/1}
+.gift-thumbs .photo-unavailable span{font-size:22px}

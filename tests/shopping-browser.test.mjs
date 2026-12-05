@@ -17,7 +17,7 @@ function fixtures(id){
    const u=String(url);let data=[];
    if(u.includes("gift_shop_settings?select=active_campaign"))data=[{active_campaign:"easter"}];
    if(u.includes("gift_shop_settings?select=contact_email"))data=[{contact_email:"test@example.invalid",facebook_url:"https://www.facebook.com/example",instagram_url:"https://www.instagram.com/example/",tiktok_url:""}];
-   if(u.includes("gift_products?")){if(new URLSearchParams(location.search).has("slow-test"))await new Promise(r=>setTimeout(r,500));data=products;}
+   if(u.includes("gift_products?")){if(new URLSearchParams(location.search).has("offline-test")&&!window.networkRecovered)throw Error("offline fixture");if(new URLSearchParams(location.search).has("slow-test"))await new Promise(r=>setTimeout(r,500));data=products;}
    if(u.includes("gift_categories?"))data=[{id:"cat",name:"Коледа",slug:"koleda"},{id:"extra",name:"Допълнителна",slug:"extra-test"}];
    if(u.includes("gift_product_images?"))data=images;
    if(u.includes("store-publication.json"))data={ids:[id],campaign:"christmas"};
@@ -32,6 +32,7 @@ async function checks(id){
    const page=document.body.dataset.page;
    for(const svg of all(".header-tools .icon-button svg"))check(parseFloat(getComputedStyle(svg).strokeWidth)===1.8,"consistent header icon stroke");
    if(new URLSearchParams(location.search).has("slow-test")){check($(".shop-skeleton")&&$("#product-grid").getAttribute("aria-busy")==="true","skeleton while pending");await new Promise(r=>setTimeout(r,600));check(!$(".shop-skeleton")&&all(".product-card").length===2,"skeleton replaced");$("#result").textContent="CHECK_OK";return;}
+   if(new URLSearchParams(location.search).has("offline-test")){check($("[data-retry]"),"visible retry after failed catalog");window.networkRecovered=true;window.dispatchEvent(new Event("online"));await new Promise(r=>setTimeout(r,150));check(all(".product-card").length===2&&!$("[data-retry]"),"catalog restored on reconnect");$("#result").textContent="CHECK_OK";return;}
    if(page==="product"){
      check(all(".gift-slide").length===2,"gallery");
      check($(".gift-slide img").getAttribute("decoding")==="async","async product image decoding");
@@ -117,7 +118,7 @@ check($("[data-social-links] a")?.textContent==="Facebook","social profiles visi
    if(["home","products","product"].includes(page)){
      const button=$("[data-add]");
      button.focus();button.click();
-     check($("#cart-count").textContent==="1","live cart counter");
+     check($("#cart-count").textContent==="1","live cart counter");button.click();check($("#cart-count").textContent==="1","repeated add ignored while confirmation open");
      const panel=$("#added-gift");
      check(panel.open && panel.querySelector("[data-added-name]").textContent==="Комплект 1","added dialog");
      check(panel.querySelector(".added-photo img") && panel.querySelector("[data-added-quantity]").textContent.startsWith("1 бр."),"quantity and photo");
@@ -149,7 +150,7 @@ test("mobile and desktop storefront with a private fixture catalog",async()=>{
  await new Promise((done,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",done)});
  try{
   const base="http://127.0.0.1:"+server.address().port;
-  for(const [width,path] of [[390,"/"],[768,"/"],[1024,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[768,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
+  for(const [width,path] of [[390,"/"],[768,"/"],[1024,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[768,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/products/?offline-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
     const {stdout}=await run(browser,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--window-size="+width+",900","--virtual-time-budget=2000","--dump-dom",base+path],{timeout:25000,maxBuffer:2e6});
     assert.equal(stdout.match(/<output id="result">([^<]*)</)?.[1],"CHECK_OK",path);
   }

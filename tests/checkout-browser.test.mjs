@@ -20,7 +20,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'if(u.includes("/functions/v1/speedy-offices"))return response({offices:[{id:"23",name:"КЮСТЕНДИЛ",address:"гр. Кюстендил [2500] ул. Христо Ботев No 51"},{id:"385",name:"КЮСТЕНДИЛ - ЦЕНТЪР",address:"гр. Кюстендил [2500] ул. Цар Симеон I No 23"}]});'+
     'if(u.includes("gift_lookup_promo")){var code=JSON.parse(opts.body).p_code;return response(code==="код10"?{code:"КОД10",percent_off:10}:code==="fixed"?{code:"FIXED",percent_off:null,amount_off_eur:5,min_subtotal_eur:30,category_id:"11111111-1111-4111-8111-111111111111"}:code==="wrong"?{code:"WRONG",percent_off:10,category_id:"22222222-2222-4222-8222-222222222222"}:null);}'+
     'if(u.includes("gift_submit_promo_order")){var p=JSON.parse(opts.body);if(p.p_promo_code!=="КОД10"||p.p_expected_percent!==10||p.p_expected_subtotal!==39.8)throw Error("incorrect promo payload");return{ok:false,json:async()=>({code:"P1001",message:"expired"})}};'+
-    'if(u.includes("gift_submit_order")){window.lastOrder=JSON.parse(opts.body);return response({order_code:"ZU-TEST-OK",subtotal_eur:39.8,shipping_pending:true});}'+
+    'if(u.includes("gift_submit_order")){window.orderCalls=(window.orderCalls||0)+1;window.lastOrder=JSON.parse(opts.body);return response({order_code:"ZU-TEST-OK",subtotal_eur:39.8,shipping_pending:true});}'+
     'return response([])};'+
     '</script>';
   const testBody='<output id="checkout-test-result"></output><script>window.addEventListener("load",function(){setTimeout(async function(){try{'+
@@ -61,7 +61,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'f.elements.shipping_ack.checked=true;f.elements.contact_ack.checked=true;'+
     'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
     'if(!el("checkout-success").hidden||!el("checkout-error").textContent.includes("Промокодът")||!el("checkout-review-total").textContent.includes("39,80"))throw Error("expired promo should require reconfirmation");'+
-    'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
+    'f.requestSubmit();f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});if(window.orderCalls!==1)throw Error("duplicate order request");'+
     'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");'+
     'if(window.lastOrder?.p_customer_phone!=="0888777666")throw Error("phone normalized");if(!el("checkout-success-summary").textContent.includes("Тестов комплект")||!el("checkout-success").querySelector(".step-current").textContent.includes("Потвърждение"))throw Error("success summary or step");'+
     'document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:PASS";'+
