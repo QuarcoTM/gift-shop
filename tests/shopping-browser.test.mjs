@@ -34,8 +34,9 @@ async function checks(id){
    if(page==="product"){
      check(all(".gift-slide").length===2,"gallery");
      check($(".gift-slide img").getAttribute("decoding")==="async","async product image decoding");
-     $("[data-slide='1']").click();check($(".gift-slides").scrollLeft>0,"swipe track");
-     $("[data-enlarge='1']").click();check($("dialog.gift-lightbox").open,"zoom");
+     check(all("[data-dot]").length===2,"gallery dots");
+     $("[data-slide='1']").click();for(let attempt=0;attempt<12&&$(".gift-slides").scrollLeft===0;attempt++)await new Promise(r=>setTimeout(r,40));check($(".gift-slides").scrollLeft>0,"swipe track");
+     $("[data-enlarge='1']").click();check($("dialog.gift-lightbox").open,"zoom");$("[data-zoom='1']").click();check($(".gift-zoom-stage img").style.transform.includes("scale(1.5)"),"zoom controls");
      $(".gift-lightbox button").click();check(!$(".gift-lightbox").open,"close");
      check($(".product-page-details li").textContent.includes("Чаша"),"contents");
      check($(".product-page-buttons").textContent.includes("Сподели"),"share");check($("#sticky-purchase")&&$("#sticky-purchase").hidden,"sticky bar starts hidden");
@@ -56,7 +57,7 @@ async function checks(id){
      check(document.documentElement.scrollWidth<=innerWidth+1,"catalog has no page overflow");
 check($("[data-social-links] a")?.textContent==="Facebook","social profiles visible");
      check($("[data-filter=extra-test]").textContent.includes("(1)"),"filter count");
-     const search=$("#catalog-search");search.value="Комп";search.dispatchEvent(new Event("input"));check(!$("#search-suggestions").hidden&&$("#search-suggestions").children.length===2&&!$("#search-suggestions img"),"text-only autocomplete");check($("[data-clear-filter=search]"),"search chip");$("[data-clear-filter=search]").click();check(search.value===""&&$("#search-suggestions").hidden,"clear search chip");
+     const search=$("#catalog-search");search.value="Комп";search.dispatchEvent(new Event("input"));check(!$("#search-suggestions").hidden&&$("#search-suggestions").children.length===2&&!$("#search-suggestions img"),"text-only autocomplete");check($("[data-clear-filter=search]"),"search chip");check(!$("#catalog-search-clear").hidden,"clear search button");$("#catalog-search-clear").click();check(search.value===""&&$("#search-suggestions").hidden,"clear search chip");
      $("[data-filter=extra-test]").click();check(all(".product-card").length===1&&$("#product-grid").textContent.includes("Комплект 1")&&$("[data-clear-filter=category]"),"additional collection");$("[data-filter=all]").click();check(all(".product-card").length===2,"return to all");
      const sort=$(".sort-control select");check(sort,"price sort exists");sort.value="asc";sort.dispatchEvent(new Event("change",{bubbles:true}));const asc=all(".product-card").map(x=>x.querySelector(".price").textContent).join("|");sort.value="desc";sort.dispatchEvent(new Event("change",{bubbles:true}));check(asc!==all(".product-card").map(x=>x.querySelector(".price").textContent).join("|"),"price order");sort.value="";sort.dispatchEvent(new Event("change",{bubbles:true}));
      const select=$("#budget-filter");select.selectedIndex=1;select.dispatchEvent(new Event("change"));

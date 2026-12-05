@@ -1186,3 +1186,57 @@ body{line-height:1.5}
  body[data-page="product"]:has(#sticky-purchase){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
  .sticky-purchase:not([hidden]){padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 }
+
+/* Small storefront UX refinements: motion never changes purchase state. */
+.mobile-menu-shade{position:fixed;inset:0 0 0;z-index:0;background:rgba(26,21,18,.26);opacity:0;pointer-events:none}
+.mobile-menu-shade.is-visible{opacity:1;pointer-events:auto}
+@media(min-width:1131px){.mobile-menu-shade{display:none!important}}
+.cart-removal-ghost{z-index:20;pointer-events:none;background:var(--paper);overflow:hidden;margin:0;box-sizing:border-box}
+.cart-quantity{display:inline-block;min-width:1.5ch;text-align:center;font-variant-numeric:tabular-nums}
+.gift-slides{scroll-snap-stop:always;overscroll-behavior-x:contain}
+.gift-slide{scroll-snap-stop:always}
+.gift-dots{display:flex;justify-content:center;flex-wrap:wrap;gap:2px;margin:6px 0}
+.gift-dots button{display:grid;place-items:center;min-width:28px;min-height:28px;background:none;border:0;padding:0;cursor:pointer}
+.gift-dots button::after{content:"";width:7px;height:7px;border-radius:50%;border:1px solid var(--wine);background:transparent}
+.gift-dots button[aria-pressed=true]::after{background:var(--wine)}
+.gift-zoom-stage{display:grid;place-items:center;overflow:hidden;touch-action:none;max-width:90vw;max-height:70dvh;user-select:none;cursor:grab}
+.gift-lightbox .gift-zoom-stage img{display:block;max-height:70dvh;max-width:90vw;transform-origin:center;pointer-events:none}
+.gift-zoom-controls{display:flex;justify-content:center;gap:10px;padding-top:8px}
+.gift-lightbox .gift-zoom-controls button{margin:0;min-width:44px;min-height:44px;border:1px solid var(--control-border);background:var(--paper);color:var(--wine);border-radius:4px}
+.search-clear{flex:none;display:grid;place-items:center;width:34px;height:34px;padding:0;background:transparent;border:0;color:var(--wine);font-size:23px;cursor:pointer}
+#catalog-search::-webkit-search-cancel-button{display:none}
+#checkout-submit{position:relative;padding-inline:34px}
+#checkout-submit[aria-busy=true]::before{content:"";position:absolute;left:12px;top:calc(50% - 7px);width:14px;height:14px;border:2px solid currentColor;border-right-color:transparent;border-radius:50%}
+@media(pointer:coarse){
+ .favorite-button::before{content:"";position:absolute;inset:-5px;border-radius:50%}
+ .header-tools .icon-button::before{content:"";position:absolute;inset:-5px 0}
+ .search-clear{min-height:44px}
+}
+@media(prefers-reduced-motion:no-preference){
+ .mobile-menu-shade{transition:opacity .2s ease}
+ .button>span[aria-hidden=true],.product-cta>span[aria-hidden=true]{display:inline-block;transition:transform .18s ease}
+ @media(hover:hover) and (pointer:fine){.button:hover>span[aria-hidden=true],.product-cta:hover>span[aria-hidden=true]{transform:translateX(3px)}}
+ .sticky-purchase:not([hidden]){animation:shop-sticky-in .2s ease-out}
+ .checkout-office-panel:not([hidden]),.support-faq details[open]>:not(summary){animation:shop-pop-in .2s ease-out}
+ body[data-page] dialog[open]{animation:shop-dialog-in .2s ease-out}
+ body[data-page] dialog[open]::backdrop{animation:shop-backdrop-in .2s ease-out}
+ #checkout-submit[aria-busy=true]::before{animation:shop-submit-spin .75s linear infinite}
+ @keyframes shop-submit-spin{to{transform:rotate(360deg)}}
+ @keyframes shop-sticky-in{from{transform:translateY(12px);opacity:.5}to{transform:translateY(0);opacity:1}}
+ @keyframes shop-dialog-in{from{transform:translateY(8px) scale(.99);opacity:.6}to{transform:translateY(0) scale(1);opacity:1}}
+ @supports(transition-behavior:allow-discrete){
+  body[data-page] dialog{opacity:0;transition:opacity .17s ease,display .17s allow-discrete,overlay .17s allow-discrete}
+  body[data-page] dialog[open]{opacity:1}
+  body[data-page] dialog::backdrop{opacity:0;transition:opacity .17s ease,display .17s allow-discrete,overlay .17s allow-discrete}
+  body[data-page] dialog[open]::backdrop{opacity:1}
+  .checkout-office-panel,.support-faq details::details-content{transition:opacity .18s ease,display .18s allow-discrete,content-visibility .18s allow-discrete}
+  .checkout-office-panel[hidden],.support-faq details:not([open])::details-content{opacity:0}
+  .checkout-office-panel:not([hidden]),.support-faq details[open]::details-content{opacity:1}
+  @starting-style{body[data-page] dialog[open],body[data-page] dialog[open]::backdrop,.checkout-office-panel:not([hidden]),.support-faq details[open]::details-content{opacity:0}}
+ }
+ @supports (interpolate-size:allow-keywords) {
+  .support-faq details{interpolate-size:allow-keywords}
+  .support-faq details::details-content{height:0;overflow:clip;transition:height .22s ease,content-visibility .22s allow-discrete}
+  .support-faq details[open]::details-content{height:auto}
+ }
+}

@@ -50,7 +50,7 @@ async function checks(){
     button.click();await delay();button.click();await delay();button.click();
     await new Promise(r=>setTimeout(r,280));
     check(locked()&&!menu.hidden&&button.getAttribute("aria-expanded")==="true","rapid reversal stays open");
-    button.click();await new Promise(r=>setTimeout(r,280));check(!locked()&&menu.hidden,"rapid reversal closes cleanly");
+    const shade=$(".mobile-menu-shade");check(shade&&!shade.hidden&&shade.classList.contains("is-visible"),"visible backdrop");shade.click();await new Promise(r=>setTimeout(r,280));check(!locked()&&menu.hidden,"rapid reversal closes cleanly");
    }
   }
   const selectors=admin?["#editor-dialog"]:["#cookie-preferences-dialog","#checkout-office-dialog","#order-cancel-dialog"];

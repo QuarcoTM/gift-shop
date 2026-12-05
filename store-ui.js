@@ -4,23 +4,53 @@ export function gallery(images, name, escape, photo) {
   const slides = images.map((im,i) => '<button type="button" class="gift-slide" data-enlarge="'+i+'" aria-label="Увеличи снимка '+(i+1)+'">'+photo(im.image_url,im.alt_text||name,i ? "lazy":"eager")+'</button>').join("");
   const thumbs = images.length < 2 ? "" : '<div class="gift-thumbs" aria-label="Снимки на комплекта">'+images.map((im,i) =>
     '<button type="button" data-slide="'+i+'" aria-label="Покажи снимка '+(i+1)+'" aria-pressed="'+(i===0)+'">'+photo(im.image_url,im.alt_text||name)+'</button>').join("")+'</div>';
-  return '<div class="gift-gallery"><div class="gift-slides">'+slides+'</div>'+thumbs+
-    '<dialog class="gift-lightbox" aria-label="'+escape(name)+'"><button type="button" autofocus>Затвори ×</button><img alt="" /></dialog></div>';
+  const dots=images.length<2?"":'<div class="gift-dots" aria-label="Позиция в галерията">'+images.map((_,i)=>'<button type="button" data-dot="'+i+'" aria-label="Снимка '+(i+1)+' от '+images.length+'" aria-pressed="'+(i===0)+'"></button>').join("")+'</div>';
+  return '<div class="gift-gallery"><div class="gift-slides">'+slides+'</div>'+dots+thumbs+
+    '<dialog class="gift-lightbox" aria-label="'+escape(name)+'"><button type="button" data-lightbox-close autofocus>Затвори ×</button><div class="gift-zoom-stage"><img alt="" draggable="false" /></div><div class="gift-zoom-controls"><button type="button" data-zoom="-1" aria-label="Намали снимката">−</button><button type="button" data-zoom="1" aria-label="Увеличи снимката">+</button></div></dialog></div>';
 }
 export function wireGallery(root) {
   const track=root.querySelector(".gift-slides");
   if (!track) return;
-  const dialog=root.querySelector("dialog"), buttons=[...root.querySelectorAll("[data-slide]")];
+  const dialog=root.querySelector("dialog"), buttons=[...root.querySelectorAll("[data-slide],[data-dot]")];
+  const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const selected=()=>Math.round(track.scrollLeft / Math.max(1,track.clientWidth));
-  track.addEventListener("scroll",()=>buttons.forEach((b,i)=>b.setAttribute("aria-pressed",String(i===selected()))));
-  buttons.forEach((b,i)=>b.addEventListener("click",()=>track.scrollTo({left:track.clientWidth*i})));
+  const refresh=()=>buttons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.slide??b.dataset.dot)===selected())));
+  track.addEventListener("scroll",refresh,{passive:true});
+  buttons.forEach(b=>b.addEventListener("click",()=>track.scrollTo({left:track.clientWidth*Number(b.dataset.slide??b.dataset.dot),behavior:reduced()?"instant":"smooth"})));
+  const large=dialog.querySelector("img"),stage=dialog.querySelector(".gift-zoom-stage");
+  let scale=1,x=0,y=0,previous=null;
+  const points=new Map();
+  const paint=()=>{
+    const maxX=Math.max(0,(large.offsetWidth*scale-stage.clientWidth)/2);
+    const maxY=Math.max(0,(large.offsetHeight*scale-stage.clientHeight)/2);
+    x=Math.max(-maxX,Math.min(maxX,x));y=Math.max(-maxY,Math.min(maxY,y));
+    large.style.transform="translate("+x+"px,"+y+"px) scale("+scale+")";
+    dialog.querySelector('[data-zoom="-1"]').disabled=scale<=1;
+    dialog.querySelector('[data-zoom="1"]').disabled=scale>=4;
+  };
+  const zoom=value=>{scale=Math.max(1,Math.min(4,value));if(scale===1)x=y=0;paint()};
+  const reset=()=>{points.clear();previous=null;scale=1;x=y=0;paint()};
+  const snapshot=()=>{
+    const p=[...points.values()];
+    return p.length>=2?{x:(p[0].x+p[1].x)/2,y:(p[0].y+p[1].y)/2,d:Math.hypot(p[0].x-p[1].x,p[0].y-p[1].y)}:p[0]?{...p[0],d:0}:null;
+  };
+  stage.addEventListener("pointerdown",e=>{points.set(e.pointerId,{x:e.clientX,y:e.clientY});try{stage.setPointerCapture(e.pointerId)}catch{}previous=snapshot()});
+  stage.addEventListener("pointermove",e=>{
+    if(!points.has(e.pointerId))return;points.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const next=snapshot();if(previous&&next){if(previous.d&&next.d)scale=Math.max(1,Math.min(4,scale*next.d/previous.d));if(scale>1){x+=next.x-previous.x;y+=next.y-previous.y}else{x=y=0}paint()}previous=next;
+  });
+  const release=e=>{points.delete(e.pointerId);previous=snapshot()};
+  for(const name of ["pointerup","pointercancel","lostpointercapture"])stage.addEventListener(name,release);
+  dialog.querySelectorAll("[data-zoom]").forEach(b=>b.addEventListener("click",()=>zoom(scale+Number(b.dataset.zoom)*.5)));
+  stage.addEventListener("dblclick",()=>zoom(scale>1?1:2));
+  large.addEventListener("load",paint);
   track.addEventListener("click",event=>{
     const img=event.target.closest("button")?.querySelector("img");
     if (!img) return;
-    const large=dialog.querySelector("img");large.src=img.src;large.alt=img.alt;
-    dialog.showModal();
+    large.src=img.src;large.alt=img.alt;dialog.showModal();reset();
   });
-  dialog.addEventListener("click",e=>{if(e.target===dialog || e.target.closest("button")) dialog.close()});
+  dialog.addEventListener("click",e=>{if(e.target===dialog || e.target.closest("[data-lightbox-close]")) dialog.close()});
+  dialog.addEventListener("close",reset);
 }
 export function initOffer(config) {
   const form=document.querySelector("#offer-form");
