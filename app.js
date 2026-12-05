@@ -81,6 +81,33 @@ function groupInfo(slug) {
   if (!category) return groups.povodi;
   return { label: category.name, title: escapeHTML(category.name), subtitle: category.description || "Подаръци за специални моменти." };
 }
+// Optional visual feedback, independent of commerce and overlay state.
+function shopMotion(el,frames,duration=200){
+ try{
+  if(!el||el.hidden||window.matchMedia("(prefers-reduced-motion: reduce)").matches||typeof el.animate!=="function")return;
+  el.animate(frames,{duration,easing:"ease-out"});
+ }catch{/* Motion must never interrupt a storefront action. */}
+}
+function filterMotion(){
+ shopMotion($("#active-filters"),[{opacity:.8,transform:"translateY(-3px)"},{opacity:1,transform:"translateY(0)"}],180);
+}
+function initSectionMotion(){
+ try{
+  if(window.matchMedia("(prefers-reduced-motion: reduce)").matches||!("IntersectionObserver" in window))return;
+  let scrolled=false;
+  window.addEventListener("scroll",()=>{scrolled=true},{once:true,passive:true});
+  const observer=new IntersectionObserver(entries=>{
+   for(const entry of entries){
+    if(!entry.isIntersecting)continue;
+    observer.unobserve(entry.target);
+    if(scrolled)shopMotion(entry.target,[{opacity:.93,transform:"translateY(5px)"},{opacity:1,transform:"translateY(0)"}],220);
+   }
+  },{threshold:0.1});
+  for(const el of $(".section-heading-row,.home-more > h2,.home-season-copy,.packed-story > div")){
+   if(el.getClientRects().length&&el.getBoundingClientRect().top>=window.innerHeight)observer.observe(el);
+  }
+ }catch{/* All content stays visible without motion. */}
+}
 function notify(message) {
   const el = $("#toast");
   if (!el) return;
@@ -159,6 +186,7 @@ function addToCart(id) {
   else data.cart.push({ id, qty: 1 });
   save(CART_KEY, data.cart);
   updateCounters();
+  shopMotion($("#cart-count"),[{transform:"scale(1)"},{transform:"scale(1.17)"},{transform:"scale(1)"}],230);
   showAddedGift(item, existing ? existing.qty : 1);
   if (page === "cart") renderCart();
 }
@@ -186,6 +214,13 @@ function toggleFavorite(id) {
   updateCounters();
   renderCatalog();
   if (page === "product") renderProduct();
+  if(data.favorites.has(id)){
+    for(const btn of $("[data-favorite]")){
+      if(btn.dataset.favorite===id&&btn.classList.contains("is-liked")){
+        shopMotion(btn.querySelector("svg")||btn,[{transform:"scale(1)"},{transform:"scale(1.18)"},{transform:"scale(1)"}],240);
+      }
+    }
+  }
 }
 function catalogProducts(filter=data.filter) {
   let items = [...data.products];
@@ -245,7 +280,7 @@ function clearFilters(key="all"){
  if(key==="category"||key==="all")data.filter="all";
  if(key==="search"||key==="all"){data.search="";if($("#catalog-search"))$("#catalog-search").value="";}
  if(key==="budget"||key==="all"){data.budget="";if($("#budget-filter"))$("#budget-filter").value="";}
- renderCatalog();renderSuggestions(false);
+ renderCatalog();renderSuggestions(false);filterMotion();
 }
 function filterControls(){
  if(page!=="products"&&page!=="collection")return;
@@ -333,7 +368,7 @@ function configureMerchandising() {
   select.innerHTML='<option value="">Всички цени</option>'+options.join("");
   select.value=data.budget;if(select.value!==data.budget)data.budget="";
   select.parentElement.hidden=count<2;
-  select.onchange=()=>{data.budget=select.value;renderCatalog()};
+  select.onchange=()=>{data.budget=select.value;renderCatalog();filterMotion()};
 }
 function renderCustomCategories() {
   const campaign = CAMPAIGNS[document.documentElement.dataset.campaign];
@@ -780,6 +815,7 @@ function initUI() {
     if (filter) {
       data.filter = validFilter(filter.dataset.filter);
       renderCatalog();
+      filterMotion();
       return;
     }
     const qty = event.target.closest("[data-qty]");
@@ -888,6 +924,7 @@ window.addEventListener("zausmivka:consentchange", (event) => {
   renderCatalog();
 });
 initUI();
+initSectionMotion();
 initSiteFeatures({
   onCampaign(campaign) {
     // Everyday mode keeps the default "За поводи" product labels.
