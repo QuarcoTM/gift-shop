@@ -33,6 +33,7 @@ async function checks(id){
    if(new URLSearchParams(location.search).has("slow-test")){check($(".shop-skeleton")&&$("#product-grid").getAttribute("aria-busy")==="true","skeleton while pending");await new Promise(r=>setTimeout(r,600));check(!$(".shop-skeleton")&&all(".product-card").length===2,"skeleton replaced");$("#result").textContent="CHECK_OK";return;}
    if(page==="product"){
      check(all(".gift-slide").length===2,"gallery");
+     check($(".gift-slide img").getAttribute("decoding")==="async","async product image decoding");
      $("[data-slide='1']").click();check($(".gift-slides").scrollLeft>0,"swipe track");
      $("[data-enlarge='1']").click();check($("dialog.gift-lightbox").open,"zoom");
      $(".gift-lightbox button").click();check(!$(".gift-lightbox").open,"close");
@@ -95,6 +96,9 @@ check($("[data-social-links] a")?.textContent==="Facebook","social profiles visi
    } else if(page==="cart"){
      check($("#cart-page-items").textContent.includes("Комплект 1"),"transferred gift");
      check($("#cart-page-total").textContent.includes("20"),"transferred quantity");
+     if(innerWidth<=767)for(const button of all(".qty-button")){check(button.getBoundingClientRect().width>=44 && button.getBoundingClientRect().height>=44,"mobile quantity target");}
+     check(document.documentElement.scrollWidth<=innerWidth+1,"cart has no page overflow");
+
      check(!location.hash.includes("selection"),"clean cart address");
    } else {
      const f=$("#offer-form");for(const [name,v] of Object.entries({quantity:"18",budget:"8",needed_on:"2099-01-01",contact:"example@example.invalid"}))f.elements[name].value=v;

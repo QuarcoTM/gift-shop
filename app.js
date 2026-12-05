@@ -61,7 +61,7 @@ function imageURL(url) {
 function photo(url, alt, loading = "lazy") {
   const src = imageURL(url);
   return src
-    ? '<img loading="' + loading + '" src="' + escapeHTML(src) + '" alt="' + escapeHTML(alt) + '" />'
+    ? '<img loading="' + loading + '" decoding="async" src="' + escapeHTML(src) + '" alt="' + escapeHTML(alt) + '" />'
     : '<div class="photo-unavailable" role="img" aria-label="Снимка предстои"><span>♡</span></div>';
 }
 function price(value) { return priceFormatter.format(Number(value)); }
@@ -326,7 +326,7 @@ function renderCatalog() {
   const items = catalogProducts();
   filterControls();
   grid.setAttribute("aria-busy",String(data.catalogState==="loading"));
-  if(data.catalogState==="loading"){if(page==="home"){const section=$(".home-products-section");if(section)section.hidden=false;}grid.innerHTML=skeleton();return;}
+  if(data.catalogState==="loading"){if(page==="home"){const section=$(".home-products-section");if(section)section.hidden=false;}if(!grid.querySelector(".shop-skeleton"))grid.innerHTML=skeleton();return;}
   $$("[data-filter]").forEach((btn) => btn.classList.toggle("is-active", btn.dataset.filter === data.filter));
   const counter = $("#catalog-count");
   if (counter) counter.textContent = page === "home" ? "" : items.length + (items.length === 1 ? " подарък" : " подаръка");

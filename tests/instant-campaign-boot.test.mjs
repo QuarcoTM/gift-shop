@@ -63,3 +63,15 @@ test("subsequent campaign switches retain the preset DOM and URL on refresh", ()
   assert.match(features, /history\.replaceState/);
   assert.doesNotMatch(features,/mainPhoto\.decode\(\)/);
 });
+
+
+test("home preloads only the first-paint campaign and reuses the CSS asset URL",()=>{
+ const script=home.match(/<script>\/\* Preload only the selected first-paint campaign photo\. \*\/[\s\S]*?<\/script>/)?.[0];
+ assert.ok(script,"missing early image preload");
+ assert.ok(home.indexOf(script)<home.indexOf('rel="stylesheet"'));
+ const execute=new Function("document",script.replace(/^<script>/,"").replace(/<\/script>$/,""));
+ for(const key of keys){
+  const links=[];const document={documentElement:{dataset:{campaign:key}},createElement:()=>({setAttribute(name,value){this[name]=value}}),head:{appendChild:link=>links.push(link)}};
+  execute(document);assert.equal(links.length,1);assert.equal(links[0].rel,"preload");assert.equal(links[0].as,"image");assert.equal(links[0].fetchpriority,"high");assert.ok(css.includes('url("'+links[0].href+'")'),key);
+ }
+});
