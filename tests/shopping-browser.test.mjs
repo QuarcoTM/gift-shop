@@ -30,6 +30,7 @@ async function checks(id){
  const check=(ok,why)=>{if(!ok)throw Error(why)};
  try{
    const page=document.body.dataset.page;
+   for(const svg of all(".header-tools .icon-button svg"))check(parseFloat(getComputedStyle(svg).strokeWidth)===1.8,"consistent header icon stroke");
    if(new URLSearchParams(location.search).has("slow-test")){check($(".shop-skeleton")&&$("#product-grid").getAttribute("aria-busy")==="true","skeleton while pending");await new Promise(r=>setTimeout(r,600));check(!$(".shop-skeleton")&&all(".product-card").length===2,"skeleton replaced");$("#result").textContent="CHECK_OK";return;}
    if(page==="product"){
      check(all(".gift-slide").length===2,"gallery");
@@ -46,7 +47,7 @@ async function checks(id){
      check(localStorage.getItem("zausmivka_recent_v1")===null,"no history without consent");
    } else if(page==="products"){
      check(all(".product-card").length===2,"catalog");
-     const fav=$(".favorite-button");fav.click();check($(".favorite-button").getAttribute("aria-pressed")==="true","favorite selected");$(".favorite-button").click();check($(".favorite-button").getAttribute("aria-pressed")==="false","favorite removed");
+     const fav=$(".favorite-button");fav.click();check($(".favorite-button").getAttribute("aria-pressed")==="true","favorite selected");check(parseFloat(getComputedStyle($(".favorite-button svg")).strokeWidth)===1.8,"consistent favorite icon stroke");$(".favorite-button").click();check($(".favorite-button").getAttribute("aria-pressed")==="false","favorite removed");
      for(const card of all(".product-card")){
        const title=card.querySelector(".product-title"),price=card.querySelector(".price"),buy=card.querySelector(".product-cta"),summary=card.querySelector(".gift-summary");
        check(parseFloat(getComputedStyle(title).fontSize)>=18,"readable product title");
@@ -101,6 +102,9 @@ check($("[data-social-links] a")?.textContent==="Facebook","social profiles visi
      check($("#cart-page-total").textContent.includes("20"),"transferred quantity");
      check($(".cart-delivery-note").textContent.includes("не е включена"),"shipping excluded before checkout");
      check($(".cart-unit-price").textContent.includes("10"),"unit price");
+     const name=$(".cart-line-name");name.textContent="Подаръчен комплект с много дълго наименование за специален повод";
+     check($(".cart-line-price").getBoundingClientRect().right<=$(".cart-page-line").getBoundingClientRect().right+1,"long product name and price fit");
+     check(document.documentElement.scrollWidth<=innerWidth+1,"long cart name no page overflow");
      if(innerWidth<=767)for(const button of all(".qty-button")){check(button.getBoundingClientRect().width>=44 && button.getBoundingClientRect().height>=44,"mobile quantity target");}
      check(document.documentElement.scrollWidth<=innerWidth+1,"cart has no page overflow");
 
@@ -145,7 +149,7 @@ test("mobile and desktop storefront with a private fixture catalog",async()=>{
  await new Promise((done,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",done)});
  try{
   const base="http://127.0.0.1:"+server.address().port;
-  for(const [width,path] of [[390,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
+  for(const [width,path] of [[390,"/"],[768,"/"],[1024,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[768,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
     const {stdout}=await run(browser,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--window-size="+width+",900","--virtual-time-budget=2000","--dump-dom",base+path],{timeout:25000,maxBuffer:2e6});
     assert.equal(stdout.match(/<output id="result">([^<]*)</)?.[1],"CHECK_OK",path);
   }

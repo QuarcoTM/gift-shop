@@ -409,3 +409,14 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .page-header p,.login-card>p{font-size:14px}
  .filter-select{max-width:100%}
 }
+
+/* Match the existing admin visual system without changing its layout or palette. */
+.sidebar .nav-icon svg{stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.primary-button,.secondary-button{display:inline-flex;align-items:center;justify-content:center;text-align:center;gap:8px}
+.primary-button:disabled,.secondary-button:disabled{opacity:.55;cursor:not-allowed;transform:none}
+.secondary-button:disabled:hover{background:var(--surface)}
+.dialog-close{padding:0;border-color:var(--control-border)}
+.panel-header>*{min-width:0}
+.panel-header h2,.panel-header h3{overflow-wrap:anywhere}
+@media(max-width:660px){.panel-header{flex-wrap:wrap;gap:12px}}
+@media(prefers-reduced-motion:reduce){.primary-button,.secondary-button{transition:none;transform:none}}
