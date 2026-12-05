@@ -368,3 +368,23 @@ dialog[open]{overscroll-behavior:contain}
 .assembly-toolbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:0 0 12px}.assembly-toolbar span{font-size:13px;font-weight:600;margin-right:auto}.assembly-select,.assembly-batch input[type=checkbox]{width:17px;height:17px;accent-color:var(--forest);vertical-align:middle}.assembly-batch{overflow-wrap:anywhere}.assembly-batch h3{margin:18px 0 8px}@media(max-width:660px){.assembly-toolbar{align-items:stretch}.assembly-toolbar span{flex-basis:100%}.assembly-toolbar button{flex:1 1 140px}}
 
 .shop-confirm{box-sizing:border-box;width:min(460px,calc(100vw - 28px));max-height:85dvh;overflow:auto;background:var(--paper,#fffdf8);color:var(--forest);border:1px solid var(--line);border-radius:8px;padding:24px;box-shadow:0 12px 40px #0002}.shop-confirm::backdrop{background:#152a2099}.shop-confirm h2{margin:0 0 12px;font-size:23px}.shop-confirm p{font-size:14px;line-height:1.6}.shop-confirm-actions{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:10px;margin-top:24px}.shop-confirm-actions button{min-height:44px;cursor:pointer}
+
+
+/* Accessible contrast: preserve the existing admin brand colors. */
+:root{--muted:#62665c;--gold-text:#80603c;--control-border:#8a7b6e}
+.overline,.analytics-period,.popular-rank,.search-box span,.metric-symbol,.quick-action .quick-chevron,.empty-icon,.thumb{color:var(--gold-text)}
+.login-card input,.field input,.field textarea,.field select,.filter-select,.search-box,.order-input input{
+  border-color:var(--control-border)
+}
+.login-card input::placeholder,.field input::placeholder,input::placeholder,textarea::placeholder{color:var(--muted);opacity:1}
+.campaign-preview:after{background:linear-gradient(to bottom,rgba(31,23,21,.68),transparent 42%),linear-gradient(to top,rgba(31,23,21,.68),transparent 42%)}
+.campaign-preview-logo,.campaign-preview small{color:#fff;background:rgba(31,23,21,.68);padding:4px 7px;border-radius:3px;text-shadow:none}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible,
+.login-card input:focus-visible,.field input:focus-visible,.field textarea:focus-visible,.field select:focus-visible{
+  outline:3px solid var(--wine);outline-offset:2px;box-shadow:0 0 0 2px #fffdf9
+}
+.sidebar a:focus-visible,.sidebar button:focus-visible,.login-intro a:focus-visible{
+  outline-color:#fffdf9;box-shadow:0 0 0 2px #752f3f
+}
+.search-box:focus-within{outline:2px solid var(--wine);outline-offset:2px}
+.search-box input:focus-visible{outline:none;box-shadow:none}
