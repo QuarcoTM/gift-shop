@@ -1246,13 +1246,14 @@ body{line-height:1.5}
 }
 @media(prefers-reduced-motion:no-preference){
  .mobile-menu-shade{transition:opacity .2s ease}
- .button>span[aria-hidden=true],.product-cta>span[aria-hidden=true]{display:inline-block;transition:transform .18s ease}
- @media(hover:hover) and (pointer:fine){.button:hover>span[aria-hidden=true],.product-cta:hover>span[aria-hidden=true]{transform:translateX(3px)}}
+ .checkout-office-arrow{display:inline-block;transition:transform .18s ease}
+ .checkout-office-pick[aria-expanded=true] .checkout-office-arrow{transform:rotate(180deg)}
+ @media(hover:hover) and (pointer:fine){.checkout-office-pick:hover:not([aria-expanded=true]) .checkout-office-arrow{transform:translateY(2px)}}
  .sticky-purchase:not([hidden]){animation:shop-sticky-in .2s ease-out}
  .checkout-office-panel:not([hidden]),.support-faq details[open]>:not(summary){animation:shop-pop-in .2s ease-out}
  body[data-page] dialog[open]{animation:shop-dialog-in .2s ease-out}
  body[data-page] dialog[open]::backdrop{animation:shop-backdrop-in .2s ease-out}
- #checkout-submit[aria-busy=true]::before{animation:shop-submit-spin .75s linear infinite}
+ #checkout-submit[aria-busy=true]::before{animation:shop-submit-spin .75s linear 80}
  @keyframes shop-submit-spin{to{transform:rotate(360deg)}}
  @keyframes shop-sticky-in{from{transform:translateY(12px);opacity:.5}to{transform:translateY(0);opacity:1}}
  @keyframes shop-dialog-in{from{transform:translateY(8px) scale(.99);opacity:.6}to{transform:translateY(0) scale(1);opacity:1}}

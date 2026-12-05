@@ -12,11 +12,10 @@ export function wireGallery(root) {
   const track=root.querySelector(".gift-slides");
   if (!track) return;
   const dialog=root.querySelector("dialog"), buttons=[...root.querySelectorAll("[data-slide],[data-dot]")];
-  const reduced=()=>window.matchMedia("(prefers-reduced-motion: reduce)").matches;
   const selected=()=>Math.round(track.scrollLeft / Math.max(1,track.clientWidth));
   const refresh=()=>buttons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.slide??b.dataset.dot)===selected())));
   track.addEventListener("scroll",refresh,{passive:true});
-  buttons.forEach(b=>b.addEventListener("click",()=>track.scrollTo({left:track.clientWidth*Number(b.dataset.slide??b.dataset.dot),behavior:reduced()?"instant":"smooth"})));
+  buttons.forEach(b=>b.addEventListener("click",()=>track.scrollTo({left:track.clientWidth*Number(b.dataset.slide??b.dataset.dot),behavior:"instant"})));
   const large=dialog.querySelector("img"),stage=dialog.querySelector(".gift-zoom-stage");
   let scale=1,x=0,y=0,previous=null;
   const points=new Map();
