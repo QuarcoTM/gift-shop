@@ -33,7 +33,11 @@ export function confirmDialog(message,title="Потвърди действиет
  const actions=document.createElement("div");actions.className="shop-confirm-actions";
  const cancel=document.createElement("button"),yes=document.createElement("button");cancel.type=yes.type="button";cancel.className="secondary-button button button-outline";yes.className="primary-button button button-dark";cancel.textContent="Назад";yes.textContent="Потвърди";
  actions.append(cancel,yes);d.append(h,p,actions);document.body.append(d);
- let ok=false;cancel.onclick=()=>d.close();yes.onclick=()=>{ok=true;d.close()};d.addEventListener("close",()=>{d.remove();resolve(ok)},{once:true});d.showModal();cancel.focus();
+ let ok=false,settled=false;
+ const finish=()=>{if(settled)return;settled=true;d.remove();resolve(ok)};
+ const choose=value=>{ok=value;if(d.open)d.close();finish()};
+ cancel.onclick=()=>choose(false);yes.onclick=()=>choose(true);
+ d.addEventListener("close",finish,{once:true});d.showModal();cancel.focus();
  });
 }
 let stopSticky=null;

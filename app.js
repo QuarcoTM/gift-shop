@@ -1,4 +1,4 @@
-import {phoneFormat,normalizePhone,SOCIALS,socialUrl,skeleton,stepsMarkup,stickyPurchase} from "./shop-polish.js?v=20261130-2";
+import {phoneFormat,normalizePhone,SOCIALS,socialUrl,skeleton,stepsMarkup,stickyPurchase} from "./shop-polish.js?v=20261205-dialog";
 import { sortPrice } from "./operations-ui.js?v=20261130-ops";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
