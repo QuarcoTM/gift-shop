@@ -516,7 +516,7 @@ function renderProduct() {
         (item.stock_quantity > 0 ? "Добави в количката" : "Временно изчерпан") + ' <span aria-hidden="true"></span></button>' +
         '<button type="button" class="detail-favorite' + (liked ? " is-liked" : "") + '" data-favorite="' + escapeHTML(item.id) + '" aria-pressed="' + liked + '">' +
         (liked ? "♥ В любими" : "♡ Добави в любими") + '</button></div>' +
-      '<div class="product-page-footnote purchase-details"><p>Готов за подаряване. Поръчване без регистрация.</p><p>Плащане при получаване. Доставката се уточнява отделно.</p><a href="./delivery/">Доставка и връщане</a> <a href="./contact/">Обслужване на клиенти</a></div>' +
+      '<div class="product-page-footnote purchase-details"><p>Плащане при получаване. Доставката се уточнява отделно.</p><a href="./delivery/">Доставка и връщане</a></div>' +
       (item.contents ? '<h2 class="gift-contents-title">Какво има в кутията</h2><ul>'+item.contents.split(/\n+/).filter(Boolean).map(line=>'<li>'+escapeHTML(line)+'</li>').join("")+'</ul>':'')+
     '</div>';
   wireGallery(wrapper);
@@ -597,7 +597,7 @@ function checkoutAction() {
   else if (checkoutState==="unavailable") status.textContent="Не успяхме да проверим приемането на поръчки. Обнови страницата, за да опиташ отново.";
   else if (!checkoutEnabled) status.textContent="Можеш да разгледаш формата. Реални заявки ще се приемат след финализиране на данните за търговеца и доставките.";
   else if (!validCart) status.textContent="Избери наличен продукт, за да продължиш.";
-  else status.textContent="Заявката е без регистрация. Доставката се уточнява преди изпращане.";
+  else status.textContent="Доставката се уточнява преди изпращане.";
 }
 function checkoutError(message) {
   const element = $("#checkout-error");
