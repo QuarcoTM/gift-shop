@@ -388,3 +388,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
 }
 .search-box:focus-within{outline:2px solid var(--wine);outline-offset:2px}
 .search-box input:focus-visible{outline:none;box-shadow:none}
+
+
+/* Readable admin type and consistent controls; keep dashboard layout and colors. */
+.page-header p,.login-card>p,.settings-card p{font-size:14px;line-height:1.65}
+.overline,.analytics-period{font-size:12px;letter-spacing:.11em}
+.metric-title,.panel-subtitle,.metric-card small,.data-table small,.field small,.row-main small,.campaign-card-body p{
+ font-size:12px;line-height:1.5
+}
+.metric-card strong,.chart-value{font-variant-numeric:tabular-nums}
+.metric-card strong{overflow-wrap:anywhere}
+.data-table{font-size:13px}
+.data-table th{font-size:11px;line-height:1.4}
+.login-card label,.field label,.nav-item{font-size:13px;line-height:1.4}
+.primary-button,.secondary-button,.filter-select{font-size:13px;line-height:1.4;min-height:44px}
+.login-card input,.field input,.field textarea,.field select,.search-box input,.order-input input{font-size:16px;line-height:1.45}
+.campaign-preview small{font-size:11px;letter-spacing:.08em}
+@media(max-width:660px){
+ .metric-card{min-height:140px}
+ .page-header p,.login-card>p{font-size:14px}
+ .filter-select{max-width:100%}
+}
