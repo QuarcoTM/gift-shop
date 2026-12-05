@@ -1,7 +1,7 @@
-import {orderSteps,stepsMarkup} from "./shop-polish.js?v=20261205-dialog";
+import {orderSteps,stepsMarkup} from "./shop-polish.js?v=20261205-dialog&efficiency=20261205-1";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch } from "./network.js?v=20261130-audit";
-import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
+import { initOverlayScroll } from "./overlay-scroll.js?v=20261130-2&efficiency=20261205-1";
 import { config } from "./site-config.js";
 const api=config.supabaseUrl.replace(/\/+$/,"")+"/functions/v1/order-management";
 const $=(selector)=>document.querySelector(selector);

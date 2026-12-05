@@ -59,7 +59,11 @@ function canScroll(target,dy,dx){
 }
 export function initOverlayScroll(){
  if(started)return;started=true;
- const observer=new MutationObserver(syncOverlayScroll);
+ const relevant="dialog,#sidebar,#admin-root,#mobile-nav";
+ const relevantNode=node=>node.nodeType===1&&(node.matches(relevant)||node.querySelector(relevant));
+ const observer=new MutationObserver(records=>{
+  if(records.some(r=>r.type==="attributes"?r.target.matches(relevant):[...r.addedNodes,...r.removedNodes].some(relevantNode)))syncOverlayScroll();
+ });
  observer.observe(document.body,{subtree:true,childList:true,attributes:true,attributeFilter:["open","hidden","class"]});
  document.addEventListener("close",syncOverlayScroll,true);
  document.addEventListener("cancel",()=>queueMicrotask(syncOverlayScroll),true);

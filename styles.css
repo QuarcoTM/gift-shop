@@ -9,7 +9,6 @@ a{color:inherit;text-decoration:none}
 img{display:block;max-width:100%}
 svg{display:block}
 button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid #b99057;outline-offset:3px}
-[hidden]{display:none!important}
 .container{width:min(1420px,calc(100% - 104px));margin-inline:auto}
 .skip-link{position:absolute;z-index:999;background:#fff;padding:15px;top:-100px;left:16px}
 .skip-link:focus{top:10px}

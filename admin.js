@@ -1,10 +1,10 @@
-import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261205-dialog";
+import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261205-dialog&efficiency=20261205-1";
 import {SOURCES,summarizeSources} from "./traffic-source.js?v=20261130";
 import {assemblyEligible,buildAssemblyBatch} from "./assembly-batch.js?v=20261130";
 import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk&links=1";
 import { monitorErrors } from "./health-client.js?v=20261130-ops";
 import { boundedFetch, pagedRows, singleFlight } from "./network.js?v=20261130-audit";
-import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2";
+import { initOverlayScroll, syncOverlayScroll } from "./overlay-scroll.js?v=20261130-2&efficiency=20261205-1";
 import { createStockPanel } from "./admin-stock.js?v=20261129&audit=20261130&ops=3&bulk=1";
 import { config } from "./site-config.js";
 import { CAMPAIGNS } from "./campaigns.js?v=20261119-new-year&photos=20261204-photos2";

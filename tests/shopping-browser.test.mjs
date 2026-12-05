@@ -41,6 +41,9 @@ async function checks(id){
      $("[data-enlarge='1']").click();check($("dialog.gift-lightbox").open,"zoom");$("[data-zoom='1']").click();check($(".gift-zoom-stage img").style.transform.includes("scale(1.5)"),"zoom controls");
      $(".gift-lightbox button").click();check(!$(".gift-lightbox").open,"close");
      check($(".product-page-details li").textContent.includes("Чаша"),"contents");
+     const galleryBefore=$(".gift-slides"),favoriteDetail=$(".detail-favorite");
+     favoriteDetail.click();check($(".gift-slides")===galleryBefore&&favoriteDetail.getAttribute("aria-pressed")==="true","favorite keeps gallery DOM");
+     favoriteDetail.click();check(favoriteDetail.getAttribute("aria-pressed")==="false","favorite toggles back");
      check($(".product-availability").textContent==="Наличен" && $(".purchase-details a[href='./delivery/']"),"availability and delivery information");
      check($(".product-page-buttons").textContent.includes("Сподели"),"share");check($("#sticky-purchase")&&$("#sticky-purchase").hidden,"sticky bar starts hidden");
      if(new URLSearchParams(location.search).has("sticky-test")){const extra=document.createElement("div");extra.style.height="1200px";document.body.append(extra);window.scrollTo(0,document.documentElement.scrollHeight);window.dispatchEvent(new Event("scroll"));await new Promise(r=>setTimeout(r,60));const bar=$("#sticky-purchase");check(bar.hidden===(innerWidth>767),"sticky visible only on mobile after scroll");if(innerWidth<=767){bar.querySelector("button").click();await new Promise(r=>setTimeout(r,60));check($("#added-gift").open&&bar.hidden,"sticky purchase and modal exclusion");$("#added-gift .added-continue").click();await new Promise(r=>setTimeout(r,60));check(!bar.hidden,"sticky restored after close");}$("#result").textContent="CHECK_OK";return;}
