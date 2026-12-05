@@ -38,10 +38,20 @@ async function checks(){
    menu.scrollTop=0;
    const nested=document.createElement("dialog");nested.innerHTML="<button>Close</button>";document.body.append(nested);nested.showModal();await delay();
    nested.close();await delay();check(locked(),"nested dialog closing must not unlock menu");nested.remove();
-   if(admin)$("#sidebar-shade").click();else button.click();
-   await delay();check(!locked()&&window.scrollY===before,"menu close restores position: y="+window.scrollY+", expected="+before+", locked="+locked());
+   if(admin)$("#sidebar-shade").click();else {
+    check(button.querySelectorAll("svg path").length===3,"three independently animated icon lines");
+    button.click();
+    check(locked()&&!menu.hidden&&menu.classList.contains("menu-collapsed"),"lock remains during animated close");
+   }
+   await new Promise(r=>setTimeout(r,admin?40:280));check(!locked()&&window.scrollY===before,"menu close restores position: y="+window.scrollY+", expected="+before+", locked="+locked());
    button.click();await delay();document.dispatchEvent(new KeyboardEvent("keydown",{key:"Escape",bubbles:true}));
-   await delay();check(!locked(),"Escape unlocks menu");
+   await new Promise(r=>setTimeout(r,admin?40:280));check(!locked(),"Escape unlocks menu");
+   if(!admin){
+    button.click();await delay();button.click();await delay();button.click();
+    await new Promise(r=>setTimeout(r,280));
+    check(locked()&&!menu.hidden&&button.getAttribute("aria-expanded")==="true","rapid reversal stays open");
+    button.click();await new Promise(r=>setTimeout(r,280));check(!locked()&&menu.hidden,"rapid reversal closes cleanly");
+   }
   }
   const selectors=admin?["#editor-dialog"]:["#cookie-preferences-dialog","#checkout-office-dialog","#order-cancel-dialog"];
   for(const selector of selectors){

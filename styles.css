@@ -1064,10 +1064,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .favorite-button:active:not(:disabled),.detail-favorite:active:not(:disabled),.filter-chip:active:not(:disabled),
  .filter-button:active:not(:disabled),.icon-button:active:not(:disabled){transform:scale(.97)}
  .icon-button svg{transition:transform .18s ease-out}
- .menu-trigger[aria-expanded="true"] svg{transform:rotate(90deg)}
  .toast{opacity:0;transition:transform .22s ease-out,opacity .18s ease-out}
  .toast.is-visible{opacity:1}
- .mobile-nav:not([hidden]),.search-suggestions:not([hidden]){animation:shop-pop-in .18s ease-out}
+ .search-suggestions:not([hidden]){animation:shop-pop-in .18s ease-out}
  .added-gift[open]{animation:shop-pop-in .22s ease-out}
  .added-gift[open]::backdrop{animation:shop-backdrop-in .18s ease-out}
  @keyframes shop-pop-in{from{opacity:.72;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}
@@ -1077,4 +1076,23 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible,te
  .product-card:hover .product-image-wrap img,.product-card:hover,.menu-trigger svg{transform:none}
  .toast{transform:translate(-50%,0)}
  .toast:not(.is-visible){visibility:hidden}
+}
+
+/* Mobile navigation: a clipped overlay, not an animated layout height. */
+.menu-trigger svg path{transform-box:view-box}
+.menu-trigger .menu-line-top{transform-origin:12px 6px}
+.menu-trigger .menu-line-bottom{transform-origin:12px 18px}
+.menu-trigger[aria-expanded="true"] .menu-line-top{transform:translateY(6px) rotate(45deg)}
+.menu-trigger[aria-expanded="true"] .menu-line-mid{opacity:0}
+.menu-trigger[aria-expanded="true"] .menu-line-bottom{transform:translateY(-6px) rotate(-45deg)}
+@media(max-width:1130px){
+ .mobile-nav:not([hidden]){clip-path:inset(0 0 0 0)}
+ .mobile-nav:not([hidden]).menu-collapsed{clip-path:inset(0 0 100% 0);pointer-events:none}
+}
+@media(prefers-reduced-motion:no-preference){
+ .menu-trigger svg path{transition:transform .22s ease,opacity .18s ease}
+ @media(max-width:1130px){
+  .mobile-nav:not([hidden]){transition:clip-path .25s cubic-bezier(.2,.7,.2,1)}
+  .mobile-nav:not([hidden]).menu-collapsed{transition-duration:.2s}
+ }
 }

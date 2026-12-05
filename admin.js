@@ -1,4 +1,4 @@
-import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261130-2";
+import {confirmDialog,SOCIALS,socialUrl} from "./shop-polish.js?v=20261205-dialog";
 import {SOURCES,summarizeSources} from "./traffic-source.js?v=20261130";
 import {assemblyEligible,buildAssemblyBatch} from "./assembly-batch.js?v=20261130";
 import { createOperations, assemblyParts, compressPhoto } from "./operations-ui.js?v=20261130-bulk&links=1";
