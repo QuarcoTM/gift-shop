@@ -159,7 +159,8 @@ function showAddedGift(item, quantity) {
     panel.setAttribute("aria-labelledby","added-title");
     panel.innerHTML = '<h2 id="added-title">Добавено в количката</h2>' +
       '<div class="added-line"><div class="added-photo"></div><div><strong data-added-name></strong><p data-added-quantity></p></div></div>' +
-      '<p class="added-total"><span>Продукти в количката</span><strong data-added-total></strong></p>' +
+      '<p class="added-total"><span>Общо за продуктите</span><strong data-added-total></strong></p>' +
+      '<p class="purchase-note">Доставката се уточнява отделно.</p>' +
       '<a class="button button-dark" data-open-cart href="./cart/">Към количката</a>' +
       '<button type="button" class="added-continue">Продължи с избора</button>';
     document.body.append(panel);
@@ -267,7 +268,7 @@ function productCard(item) {
     '<a href="' + productLink(item.id) + '" class="product-image-link" aria-label="Виж ' + escapeHTML(item.name) + '">' +
       '<div class="product-image-wrap">' + photo(productPhoto(item), item.name) +
         '<span class="product-tag">' + escapeHTML(groupInfo(item.group).label) + '</span></div></a>' +
-      '<button class="favorite-button' + (liked ? ' is-liked' : '') + '" type="button" data-favorite="' + escapeHTML(item.id) + '" aria-label="' + (liked ? "Премахни от любими" : "Добави в любими") + '">' +
+      '<button class="favorite-button' + (liked ? ' is-liked' : '') + '" type="button" data-favorite="' + escapeHTML(item.id) + '" aria-pressed="' + liked + '" aria-label="' + (liked ? "Премахни от любими" : "Добави в любими") + '">' +
         '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 8.5c0 4.4-8.5 10.2-8.5 10.2S3.5 12.9 3.5 8.5a4.5 4.5 0 0 1 8.5-2 4.5 4.5 0 0 1 8.5 2Z"/></svg></button>' +
     '<div class="product-info">' +
       '<h3 class="product-title"><a href="' + productLink(item.id) + '">' + escapeHTML(item.name) + '</a></h3>' +
@@ -473,13 +474,14 @@ function renderProduct() {
   wrapper.innerHTML = gallery(item.images.filter(im=>imageURL(im.image_url)),item.name,escapeHTML,photo) +
     '<div class="product-page-details"><span class="eyebrow">' + escapeHTML(groupInfo(item.group).label) + '</span>' +
       '<h1>' + escapeHTML(item.name) + '</h1><p class="product-page-description">' + escapeHTML(item.description || "Подаръчен комплект за специален повод.") + '</p>' +
-      (item.contents ? '<h2 class="gift-contents-title">Какво има в кутията</h2><ul>'+item.contents.split(/\n+/).filter(Boolean).map(line=>'<li>'+escapeHTML(line)+'</li>').join("")+'</ul>':'')+
-      '<div class="product-page-price">' + displayPrice(item) + '</div>' + (item.sku ? '<p class="product-sku">Артикул: '+escapeHTML(item.sku)+'</p>':'') + (Number(item.compare_at_price_eur)>item.price_eur && item.promo_until>=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Sofia"}).format(new Date()) ? '<p class="product-sku">Намаление до '+escapeHTML(item.promo_until.split("-").reverse().join("."))+'</p>':'') +
+      '<div class="product-page-price">' + displayPrice(item) + '</div>' +
+      '<p class="product-availability' + (item.stock_quantity > 0 ? ' is-available' : ' is-unavailable') + '"><span aria-hidden="true"></span>' + (item.stock_quantity > 0 ? 'Наличен' : 'Временно изчерпан') + '</p>' + (item.sku ? '<p class="product-sku">Артикул: '+escapeHTML(item.sku)+'</p>':'') + (Number(item.compare_at_price_eur)>item.price_eur && item.promo_until>=new Intl.DateTimeFormat("sv-SE",{timeZone:"Europe/Sofia"}).format(new Date()) ? '<p class="product-sku">Намаление до '+escapeHTML(item.promo_until.split("-").reverse().join("."))+'</p>':'') +
       '<div class="product-page-buttons"><button type="button" class="button button-dark" data-add="' + escapeHTML(item.id) + '"' + (item.stock_quantity > 0 ? "" : " disabled") + '>' +
         (item.stock_quantity > 0 ? "Добави в количката" : "Временно изчерпан") + ' <span aria-hidden="true"></span></button>' +
-        '<button type="button" class="detail-favorite' + (liked ? " is-liked" : "") + '" data-favorite="' + escapeHTML(item.id) + '">' +
+        '<button type="button" class="detail-favorite' + (liked ? " is-liked" : "") + '" data-favorite="' + escapeHTML(item.id) + '" aria-pressed="' + liked + '">' +
         (liked ? "♥ В любими" : "♡ Добави в любими") + '</button></div>' +
-      '<div class="product-page-footnote">Готов за подаряване.</div>' +
+      '<div class="product-page-footnote purchase-details"><p>Готов за подаряване. Поръчване без регистрация.</p><p>Плащане при получаване. Доставката се уточнява отделно.</p><a href="./delivery/">Доставка и връщане</a> <a href="./contact/">Обслужване на клиенти</a></div>' +
+      (item.contents ? '<h2 class="gift-contents-title">Какво има в кутията</h2><ul>'+item.contents.split(/\n+/).filter(Boolean).map(line=>'<li>'+escapeHTML(line)+'</li>').join("")+'</ul>':'')+
     '</div>';
   wireGallery(wrapper);
   setupShare(wrapper,item);
@@ -515,14 +517,16 @@ function renderCart() {
     return '<article class="cart-page-line"><a href="' + productLink(item.id) + '" class="cart-line-image">' + photo(productPhoto(item), item.name) + '</a>' +
       '<div><div class="cart-line-heading"><a class="cart-line-name" href="' + productLink(item.id) + '">' + escapeHTML(item.name) + '</a>' +
         '<span class="cart-line-price">' + escapeHTML(price(item.price_eur * entry.qty)) + '</span></div>' +
+        '<p class="cart-unit-price">' + escapeHTML(price(item.price_eur)) + ' / бр.</p>' +
         '<div class="cart-line-controls"><button class="qty-button" type="button" data-qty="-1" data-id="' + escapeHTML(item.id) + '" aria-label="Намали">−</button>' +
-        '<span>' + entry.qty + '</span><button class="qty-button" type="button" data-qty="1" data-id="' + escapeHTML(item.id) + '" aria-label="Увеличи">+</button>' +
+        '<span>' + entry.qty + '</span><button class="qty-button" type="button" data-qty="1" data-id="' + escapeHTML(item.id) + '" aria-label="Увеличи"' + (entry.qty >= item.stock_quantity ? ' disabled' : '') + '>+</button>' +
         '<button class="cart-remove" type="button" data-remove="' + escapeHTML(item.id) + '">Премахни</button></div></div></article>';
   }).join("");
 }
 // Guest checkout is a secure server-side order request, not a client-side write
 // to gift_orders. Prices, stock and order numbers are assigned by Supabase.
 let checkoutEnabled = false;
+let checkoutState = "loading";
 let checkoutBusy = false;
 let checkoutRequestKey = null;
 function cartSubtotal() {
@@ -545,14 +549,16 @@ function checkoutAction() {
   if (!button || !status) return;
   const validCart = data.catalogState==="ready" && data.cart.length>0 && data.cart.every((entry)=>
     productById(entry.id)?.stock_quantity >= entry.qty && entry.qty>0);
-  button.disabled = checkingPromo || checkoutBusy || (checkoutEnabled && !validCart);
-  button.textContent = checkoutEnabled ? "Продължи към поръчка" : "Преглед на формата";
+  button.disabled = checkoutState==="loading" || checkingPromo || checkoutBusy || (checkoutEnabled && !validCart);
+  button.textContent = checkoutState==="loading" ? "Проверка…" : checkoutEnabled ? "Продължи към поръчка" : "Преглед на формата";
   const submit=$("#checkout-submit");
   if (submit) {
     submit.disabled = checkingPromo || !checkoutEnabled || !validCart || checkoutBusy;
     if (!checkoutBusy) submit.textContent = checkoutEnabled ? "Изпрати заявката" : "Приемането на заявки не е активно";
   }
-  if (!checkoutEnabled) status.textContent="Можеш да разгледаш формата. Реални заявки ще се приемат след финализиране на данните за търговеца и доставките.";
+  if (checkoutState==="loading") status.textContent="Проверяваме възможността за поръчка.";
+  else if (checkoutState==="unavailable") status.textContent="Не успяхме да проверим приемането на поръчки. Обнови страницата, за да опиташ отново.";
+  else if (!checkoutEnabled) status.textContent="Можеш да разгледаш формата. Реални заявки ще се приемат след финализиране на данните за търговеца и доставките.";
   else if (!validCart) status.textContent="Избери наличен продукт, за да продължиш.";
   else status.textContent="Заявката е без регистрация. Доставката се уточнява преди изпращане.";
 }
@@ -580,9 +586,11 @@ async function checkoutStatus() {
   try {
     const rows=await publicTable("gift_shop_settings?select=checkout_enabled&id=eq.main&limit=1");
     checkoutEnabled=rows[0]?.checkout_enabled===true;
+    checkoutState=typeof rows[0]?.checkout_enabled==="boolean"?"ready":"unavailable";
   } catch(error) {
     console.warn("Checkout setting unavailable:",error);
     checkoutEnabled=false; // fail closed; never accept orders with unknown status
+    checkoutState="unavailable";
   }
   checkoutAction();
 }
@@ -595,7 +603,7 @@ function setupCheckout() {
   function checkoutSteps(index){for(const holder of $$("[data-checkout-steps]"))holder.innerHTML=stepsMarkup(["Количка","Данни и доставка","Потвърждение"].map((label,i)=>({label,state:i<index?"done":i===index?"current":"next"})));}
   checkoutSteps(0);
   start.addEventListener("click",()=>{
-    if (checkoutBusy || (checkoutEnabled && !data.cart.length)) return;
+    if (checkoutState==="loading" || checkoutBusy || (checkoutEnabled && !data.cart.length)) return;
     checkoutReview(); checkoutError("");
     $(".cart-page").hidden=true;
     if (intro) intro.hidden=true;

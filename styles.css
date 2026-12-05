@@ -1186,3 +1186,35 @@ body{line-height:1.5}
  body[data-page="product"]:has(#sticky-purchase){padding-bottom:calc(80px + env(safe-area-inset-bottom))}
  .sticky-purchase:not([hidden]){padding-bottom:calc(10px + env(safe-area-inset-bottom))}
 }
+
+/* Purchase clarity: existing brand colors and honest order information. */
+.hero-purchase-note,.purchase-note,.cart-unit-price{color:var(--muted);font-size:13px;line-height:1.55}
+.hero-purchase-note{margin:16px 0 0}
+.hero-purchase-note a,.purchase-details a,.cart-delivery-note a{color:var(--wine);text-decoration:underline;text-underline-offset:3px}
+.product-page-price{margin:22px 0 8px}
+.product-availability{display:flex;align-items:center;gap:7px;margin:0 0 20px;font-size:13px;font-weight:700;color:var(--forest)}
+.product-availability span{width:7px;height:7px;flex:none;border-radius:50%;background:currentColor}
+.product-availability.is-unavailable{color:var(--wine)}
+.product-page-buttons{gap:12px}
+.product-page-buttons .text-link{background:none;border:0;text-decoration:underline;text-underline-offset:4px;padding:12px 0;min-height:44px}
+.purchase-details{margin:20px 0 24px;padding-top:16px;border-top:1px solid var(--line);max-width:100%;font-size:13px}
+.purchase-details p{margin:0 0 5px}
+.purchase-details a{display:inline-block;margin:7px 12px 0 0}
+.product-page-details .gift-contents-title{font-size:22px;margin-top:24px}
+.product-page-details ul{font-size:14px;line-height:1.7}
+.added-total{margin-bottom:5px}
+.added-gift .purchase-note{margin:0 0 16px}
+.cart-unit-price{margin:0 0 4px}
+.qty-button:disabled{opacity:.55;cursor:not-allowed}
+.cart-delivery-note{font-size:14px;line-height:1.6;color:var(--muted);margin:0 0 16px}
+.cart-finish #checkout-status{margin:12px 0;font-size:13px;line-height:1.6}
+.checkout-shipping{padding:10px 12px;background:var(--paper);border-radius:var(--control-radius)}
+.checkout-check{font-size:13px;line-height:1.6}
+.checkout-check input{width:20px;height:20px}
+.checkout-back{font-size:13px;min-height:44px}
+.checkout-review-line>span,.checkout-total>span{min-width:0;overflow-wrap:anywhere}
+@media(max-width:620px){
+ .product-page-buttons .button,.product-page-buttons .detail-favorite{width:100%;text-align:center}
+ .cart-finish #checkout-button{width:100%}
+ .cart-finish>.text-link{display:block;width:max-content;max-width:100%;margin:12px auto 0;padding:10px 0}
+}
