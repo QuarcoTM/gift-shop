@@ -25,6 +25,8 @@ class Page(HTMLParser):
         if tag=="base":
             self.base=a.get("href")
             return
+        if tag=="meta" and a.get("property") in ("og:image","og:url") and a.get("content"):
+            self.links.append((tag,"content",a["content"],self.getpos()[0]))
         for key in ("href","src","poster"):
             if a.get(key): self.links.append((tag,key,a[key],self.getpos()[0]))
     handle_startendtag=handle_starttag

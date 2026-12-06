@@ -21,3 +21,16 @@ test("gallery exposes every image with swipe targets, indexed controls and an en
  const html=gallery([{image_url:"one"},{image_url:"two"}],"Box",v=>v,url=>'<img src="'+url+'">');
  assert.match(html,/data-enlarge="1"/);assert.match(html,/data-slide="1"/);assert.match(html,/<dialog/);
 });
+
+test("public canonical pages share page-specific descriptions, locale and matching canonical URLs",()=>{
+ for(const route of ["","products/","collections/","collection/","product/","about/","bulk/","contact/","privacy/","cookies/","terms/","delivery/","cart/"]){
+  const html=readFileSync(route+"index.html","utf8");
+  const canonical=html.match(/<link rel="canonical" href="([^"]+)"/)?.[1];
+  assert.ok(canonical?.endsWith("/gift-shop/"+route));
+  assert.equal(html.match(/<meta property="og:url" content="([^"]+)"/)?.[1],canonical);
+  assert.equal(html.match(/<meta property="og:description" content="([^"]+)"/)?.[1],html.match(/<meta name="description" content="([^"]+)"/)?.[1]);
+  assert.match(html,/og:locale" content="bg_BG"/);
+ }
+ for(const route of ["cart/index.html","cart.html","admin/index.html","order/index.html","promo-preview/index.html"])assert.match(readFileSync(route,"utf8"),/name="robots" content="noindex/);
+ for(const route of ["about","bulk","contact","collections","collection","products","product","cart"])assert.ok(readFileSync(route+".html","utf8").includes('rel="canonical" href="https://quarcotm.github.io/gift-shop/'+route+'/"'));
+});
