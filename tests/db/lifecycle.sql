@@ -4,7 +4,7 @@
 CREATE FUNCTION pg_temp.check_ok(ok boolean, label text) RETURNS void LANGUAGE plpgsql AS $$
 BEGIN IF ok IS DISTINCT FROM true THEN RAISE EXCEPTION 'FAILED: %',label; END IF; RAISE NOTICE 'PASS: %',label; END $$;
 
-DO $
+DO $$
 <<scenario>>
 DECLARE
  admin_id uuid:=gen_random_uuid(); cat uuid:=gen_random_uuid(); box_id uuid:=gen_random_uuid(); item_id uuid:=gen_random_uuid();
