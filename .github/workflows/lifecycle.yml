@@ -1,0 +1,39 @@
+name: Validate full order lifecycle
+on:
+  push:
+    branches: [main]
+    paths: ['tests/db/**', '.github/workflows/lifecycle.yml']
+  pull_request:
+    paths: ['tests/db/**', '.github/workflows/lifecycle.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  lifecycle:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:17
+        env:
+          POSTGRES_USER: lifecycle
+          POSTGRES_PASSWORD: local_test_only
+          POSTGRES_DB: lifecycle
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lifecycle -d lifecycle"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      PGHOST: 127.0.0.1
+      PGPORT: 5432
+      PGUSER: lifecycle
+      PGPASSWORD: local_test_only
+      PGDATABASE: lifecycle
+    steps:
+      - uses: actions/checkout@v4
+      - name: Load schema-only test fixture
+        run: psql -v ON_ERROR_STOP=1 -f tests/db/lifecycle-schema.sql
+      - name: Execute stock, order, cancellation and return scenario
+        run: psql -v ON_ERROR_STOP=1 -f tests/db/lifecycle.sql
