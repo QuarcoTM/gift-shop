@@ -283,7 +283,7 @@ function toggleFavorite(id) {
   }
 }
 function updateProductFavorites(){
- for(const button of $("[data-favorite]")){
+ for(const button of $$("[data-favorite]")){
   const liked=data.favorites.has(button.dataset.favorite);
   button.classList.toggle("is-liked",liked);
   button.setAttribute("aria-pressed",String(liked));
@@ -324,7 +324,8 @@ function catalogProducts(filter=data.filter) {
     items = items.filter((item) => filter === "favorites" ? data.favorites.has(item.id) : item.group === filter || item.extraGroups?.includes(filter));
   }
   if (data.search.trim()) {
-    items = items.filter(item=>searchMatches(item,data.search));
+    const matchingNames=items.filter(item=>searchMatches(item,data.search,true));
+    items=matchingNames.length?matchingNames:items.filter(item=>searchMatches(item,data.search));
   }
   if (page==="home") return items.filter(p=>p.featured_slot && p.stock_quantity>0).sort((a,b)=>a.featured_slot-b.featured_slot).slice(0,4);
   if (data.budget) {
@@ -549,8 +550,7 @@ function renderCustomCategories() {
 }
 function renderCollectionHeading() {
   if (page !== "collection") return;
-  const collectionCategory=validFilter(params.get("category") || "all");
-  const headingCategory=collectionCategory;
+  const headingCategory=validFilter(params.get("category") || "all");
   const group = groups[headingCategory] || (data.categories.some((item) => item.slug === headingCategory) ? groupInfo(headingCategory) : null);
   const title = $("#collection-title"), description = $("#collection-description"), eyebrow = $("#collection-overline");
   if (!group) {
@@ -634,7 +634,7 @@ function renderCart() {
   }
   const rows=[...grid.querySelectorAll(".cart-page-line")];
   if(rows.length===data.cart.length&&data.cart.every((entry,i)=>rows[i]?.querySelector("[data-remove]")?.dataset.remove===entry.id&&productById(entry.id))){
-    data.cart.forEach((entry,i)=>{const row=rows[i],item=productById(entry.id);row.querySelector(".cart-quantity").textContent=entry.qty;updateAmount(row.querySelector(".cart-line-price"),price(item.price_eur*entry.qty));row.querySelector("[data-qty='1']").disabled=entry.qty>=item.stock_quantity;});return;
+    data.cart.forEach((entry,i)=>{const row=rows[i],item=productById(entry.id);row.querySelector(".cart-quantity").textContent=entry.qty;row.querySelector(".cart-unit-price").textContent=price(item.price_eur)+" / бр.";updateAmount(row.querySelector(".cart-line-price"),price(item.price_eur*entry.qty));row.querySelector("[data-qty='1']").disabled=entry.qty>=item.stock_quantity;});return;
   }
   grid.innerHTML = data.cart.map((entry) => {
     const item = productById(entry.id);
@@ -735,7 +735,7 @@ function wireCheckoutValidation(form){
    let hint=wrapper.querySelector(".field-error");
    const invalid=el.willValidate&&el.getClientRects().length&&!el.validity.valid;
    if(!hint&&invalid){hint=document.createElement("small");hint.className="field-error";hint.id="field-error-"+el.name;wrapper.append(hint)}
-   if(hint){hint.hidden=!invalid;hint.textContent=invalid?el.validationMessage:"";}
+   if(hint){hint.hidden=!invalid;hint.textContent=invalid?(el.validity.valueMissing?"Попълни задължителното поле.":el.validity.typeMismatch?"Въведи валиден имейл.":el.validity.tooShort?"Въведи поне "+el.minLength+" символа.":el.validity.tooLong?"Въведи до "+el.maxLength+" символа.":el.validationMessage):"";}
    if(invalid){el.setAttribute("aria-invalid","true");const ids=new Set((el.getAttribute("aria-describedby")||"").split(/\s+/).filter(Boolean));if(hint)ids.add(hint.id);el.setAttribute("aria-describedby",[...ids].join(" "));}
    else el.removeAttribute("aria-invalid");
  };
@@ -915,7 +915,7 @@ function configureContact(value=config.contactEmail) {
 }
 function initNavigationPolish(){
  const current=page==="product"||page==="collection"?"products":page;
- for(const link of $(".desktop-nav a,.mobile-nav a")){
+ for(const link of $$(".desktop-nav a,.mobile-nav a")){
   const url=new URL(link.href,document.baseURI);
   const route=url.pathname.split("/").filter(Boolean).at(-1)?.replace(/\.html$/,"");
   const active=route===current||(current==="home"&&route==="index");
