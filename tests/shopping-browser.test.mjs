@@ -9,13 +9,14 @@ import {promisify} from "node:util";
 const run=promisify(execFile);
 const id="bca4b949-39c6-47cc-984d-4fa4c069e7ba";
 function fixtures(id){
- const products=[1,2].map((n)=>({id:n===1?id:"other",name:"Комплект "+n,category_id:"cat",extra_category_ids:n===1?["extra"]:[],description:"",contents:"Чаша × 1",stock_quantity:3,price_eur:n*10,featured_slot:n,packed_photo:location.origin+"/assets/images/bulk.webp"}));
+ const products=[1,2].map((n)=>({id:n===1?id:"6218b23b-2f4d-45cd-8fac-88c81c02dcbb",name:"Комплект "+n,category_id:"cat",extra_category_ids:n===1?["extra"]:[],description:n===2&&new URLSearchParams(location.search).has("search-extra-test")?"Комплект 1":"",contents:"Чаша × 1",stock_quantity:3,price_eur:n*10,featured_slot:n,packed_photo:location.origin+"/assets/images/bulk.webp"}));
  const images=["bulk","hero"].map((file,i)=>({product_id:id,image_url:location.origin+"/assets/images/"+file+".webp",sort_order:i}));
  if(new URLSearchParams(location.search).has("sticky-test"))localStorage.setItem("zausmivka_cookie_preferences_v2",JSON.stringify({version:2,necessary:true,functional:false,analytics:false,marketing:false}));
- if(new URLSearchParams(location.search).has("recent-test")){localStorage.setItem("zausmivka_cookie_preferences_v2",JSON.stringify({version:2,necessary:true,functional:true,analytics:false,marketing:false}));localStorage.setItem("zausmivka_recent_v1",JSON.stringify(["other"]));}
+ if(new URLSearchParams(location.search).has("recent-test")){localStorage.setItem("zausmivka_cookie_preferences_v2",JSON.stringify({version:2,necessary:true,functional:true,analytics:false,marketing:false}));localStorage.setItem("zausmivka_recent_v1",JSON.stringify(["6218b23b-2f4d-45cd-8fac-88c81c02dcbb"]));}
  window.fetch=async(url,options)=>{
    const u=String(url);let data=[];
    if(u.includes("gift_shop_settings?select=active_campaign"))data=[{active_campaign:"easter"}];
+   if(u.includes("gift_shop_settings?select=contact_email")&&new URLSearchParams(location.search).has("social-retry-test")&&!window.networkRecovered)throw Error("settings offline fixture");
    if(u.includes("gift_shop_settings?select=contact_email"))data=[{contact_email:"test@example.invalid",facebook_url:"https://www.facebook.com/example",instagram_url:"https://www.instagram.com/example/",tiktok_url:""}];
    if(u.includes("gift_products?")){if(new URLSearchParams(location.search).has("offline-test")&&!window.networkRecovered)throw Error("offline fixture");if(new URLSearchParams(location.search).has("slow-test"))await new Promise(r=>setTimeout(r,500));data=products;}
    if(u.includes("gift_categories?"))data=[{id:"cat",name:"Коледа",slug:"koleda"},{id:"extra",name:"Допълнителна",slug:"extra-test"}];
@@ -33,7 +34,13 @@ async function checks(id){
    for(const svg of all(".header-tools .icon-button svg"))check(parseFloat(getComputedStyle(svg).strokeWidth)===1.8,"consistent header icon stroke");
    if(new URLSearchParams(location.search).has("slow-test")){check($(".shop-skeleton")&&$("#product-grid").getAttribute("aria-busy")==="true","skeleton while pending");await new Promise(r=>setTimeout(r,600));check(!$(".shop-skeleton")&&all(".product-card").length===2,"skeleton replaced");$("#result").textContent="CHECK_OK";return;}
    if(new URLSearchParams(location.search).has("offline-test")){check($("[data-retry]"),"visible retry after failed catalog");window.networkRecovered=true;window.dispatchEvent(new Event("online"));await new Promise(r=>setTimeout(r,150));check(all(".product-card").length===2&&!$("[data-retry]"),"catalog restored on reconnect");$("#result").textContent="CHECK_OK";return;}
+   if(new URLSearchParams(location.search).has("social-retry-test")){check($("[data-social-links]").hidden,"social settings initially unavailable");window.networkRecovered=true;window.dispatchEvent(new Event("online"));await new Promise(r=>setTimeout(r,150));check($("[data-social-links] a")?.textContent==="Facebook","social profiles recovered");$("#result").textContent="CHECK_OK";return;}
+   if(new URLSearchParams(location.search).has("search-extra-test")){const search=$("#catalog-search");search.value="комплект 1";search.dispatchEvent(new Event("input"));check(all(".product-card").length===2,"title and description matches both retained");$("[data-filter=extra-test]").click();search.dispatchEvent(new Event("input"));check(all(".product-card").length===1&&$("#search-suggestions").children.length===1,"suggestions respect category");$("#result").textContent="CHECK_OK";return;}
+   if(new URLSearchParams(location.search).has("transfer-favorites-test")){check(all(".product-card").length===1&&$(".favorite-button").getAttribute("aria-pressed")==="true","transferred favorites");check(localStorage.getItem("zausmivka_favorites_v1")===null&&!location.hash,"no unconsented storage");$("#result").textContent="CHECK_OK";return;}
+   if(new URLSearchParams(location.search).has("batch-test")){check(all(".cart-page-line").length===2,"two transferred gifts");for(const remove of all("[data-remove]")){const live=all("[data-remove]").find(x=>x.dataset.remove===remove.dataset.remove);live.click();}check(!$("#cart-page-items .cart-page-line"),"both removed");$("#toast button").click();check(all("#cart-page-items .cart-page-line").length===2,"batch undo");$("#result").textContent="CHECK_OK";return;}
+   if(page==="collection"){const link=$(".desktop-nav a[aria-current=page]");check(link&&new URL(link.href).searchParams.get("category")==="deca","active category navigation");$("#result").textContent="CHECK_OK";return;}
    if(page==="product"){
+     if(new URLSearchParams(location.search).has("unpublished-test")){check($(".product-page-buttons").textContent.includes("Сподели"),"share fallback for product without published page");$("#result").textContent="CHECK_OK";return;}
      check(all(".gift-slide").length===2,"gallery");
      check($(".gift-slide img").getAttribute("decoding")==="async","async product image decoding");
      check(all("[data-dot]").length===2,"gallery dots");check($(".product-breadcrumb [aria-current=page]")?.textContent==="Комплект 1","product breadcrumbs");
@@ -44,6 +51,7 @@ async function checks(id){
      const galleryBefore=$(".gift-slides"),favoriteDetail=$(".detail-favorite");
      favoriteDetail.click();check($(".gift-slides")===galleryBefore&&favoriteDetail.getAttribute("aria-pressed")==="true","favorite keeps gallery DOM");
      favoriteDetail.click();check(favoriteDetail.getAttribute("aria-pressed")==="false","favorite toggles back");
+     if(new URLSearchParams(location.search).has("gallery-refresh-test")){window.dispatchEvent(new CustomEvent("zausmivka:consentchange",{detail:{functional:true,necessary:false,previous:{functional:false}}}));check($(".gift-slides").scrollLeft>0,"gallery index retained on rerender");$("#result").textContent="CHECK_OK";return;}
      check($(".product-availability").textContent==="Наличен" && $(".purchase-details a[href='./delivery/']"),"availability and delivery information");
      check($(".product-page-buttons").textContent.includes("Сподели"),"share");check($("#sticky-purchase")&&$("#sticky-purchase").hidden,"sticky bar starts hidden");
      if(new URLSearchParams(location.search).has("sticky-test")){const extra=document.createElement("div");extra.style.height="1200px";document.body.append(extra);window.scrollTo(0,document.documentElement.scrollHeight);window.dispatchEvent(new Event("scroll"));await new Promise(r=>setTimeout(r,60));const bar=$("#sticky-purchase");check(bar.hidden===(innerWidth>767),"sticky visible only on mobile after scroll");if(innerWidth<=767){bar.querySelector("button").click();await new Promise(r=>setTimeout(r,60));check($("#added-gift").open&&bar.hidden,"sticky purchase and modal exclusion");$("#added-gift .added-continue").click();await new Promise(r=>setTimeout(r,60));check(!bar.hidden,"sticky restored after close");}$("#result").textContent="CHECK_OK";return;}
@@ -51,7 +59,7 @@ async function checks(id){
      check(localStorage.getItem("zausmivka_recent_v1")===null,"no history without consent");
    } else if(page==="products"){
      check(all(".product-card").length===2,"catalog");
-     const fav=$(".favorite-button");fav.click();check($(".favorite-button").getAttribute("aria-pressed")==="true","favorite selected");check(parseFloat(getComputedStyle($(".favorite-button svg")).strokeWidth)===1.8,"consistent favorite icon stroke");$(".favorite-button").click();check($(".favorite-button").getAttribute("aria-pressed")==="false","favorite removed");
+     const fav=$(".favorite-button");fav.click();check($(".favorite-button").getAttribute("aria-pressed")==="true","favorite selected");check(new URL($(".favorites-trigger").href).hash.includes("favorites="),"favorites link carries in-memory selection");check(parseFloat(getComputedStyle($(".favorite-button svg")).strokeWidth)===1.8,"consistent favorite icon stroke");$(".favorite-button").click();check($(".favorite-button").getAttribute("aria-pressed")==="false","favorite removed");
      for(const card of all(".product-card")){
        const title=card.querySelector(".product-title"),price=card.querySelector(".price"),buy=card.querySelector(".product-cta"),summary=card.querySelector(".gift-summary");
        check(parseFloat(getComputedStyle(title).fontSize)>=18,"readable product title");
@@ -124,7 +132,7 @@ check($("[data-social-links] a")?.textContent==="Facebook","social profiles visi
      check($("#cart-count").textContent==="1","live cart counter");button.click();check($("#cart-count").textContent==="1","repeated add ignored while confirmation open");
      const panel=$("#added-gift");
      check(panel.open && panel.querySelector("[data-added-name]").textContent==="Комплект 1","added dialog");
-     check(panel.querySelector(".added-photo img") && panel.querySelector("[data-added-quantity]").textContent.startsWith("1 бр."),"quantity and photo");
+     check(panel.querySelector(".added-photo img") && panel.querySelector("[data-added-quantity]").textContent.startsWith("1 бр."),"quantity and photo");check(new URL($(".cart-trigger").href).hash.includes("selection="),"header cart carries in-memory selection");
      const cartLink=panel.querySelector("[data-open-cart]");
      check(new URL(cartLink.href).pathname==="/cart/" && decodeURIComponent(new URL(cartLink.href).hash).includes(id+":1"),"in-memory cart link");
      panel.querySelector(".added-continue").click();check(!panel.open && document.activeElement===button,"resume shopping");
@@ -153,7 +161,7 @@ test("mobile and desktop storefront with a private fixture catalog",async()=>{
  await new Promise((done,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",done)});
  try{
   const base="http://127.0.0.1:"+server.address().port;
-  for(const [width,path] of [[320,"/"],[390,"/"],[768,"/"],[1024,"/"],[1920,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[320,"/products/"],[390,"/products/"],[768,"/products/"],[1920,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/products/?offline-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
+  for(const [width,path] of [[320,"/"],[390,"/"],[768,"/"],[1024,"/"],[1920,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[320,"/products/"],[390,"/products/"],[768,"/products/"],[1920,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/products/?offline-test=1"],[390,"/products/?search-extra-test=1"],[390,"/collection/?category=deca"],[390,"/products/?social-retry-test=1"],[390,"/products/?favorites=1&transfer-favorites-test=1#favorites="+id],[390,"/product/?id="+id+"&gallery-refresh-test=1"],[390,"/product/?id=6218b23b-2f4d-45cd-8fac-88c81c02dcbb&unpublished-test=1"],[390,"/cart/?batch-test=1#selection="+id+"%3A1%2C6218b23b-2f4d-45cd-8fac-88c81c02dcbb%3A1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
     const {stdout}=await run(browser,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--window-size="+width+",900","--virtual-time-budget=2000","--dump-dom",base+path],{timeout:25000,maxBuffer:2e6});
     assert.equal(stdout.match(/<output id="result">([^<]*)</)?.[1],"CHECK_OK",path);
   }

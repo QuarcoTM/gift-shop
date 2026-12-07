@@ -98,11 +98,17 @@ export function initOfficePicker(form) {
   const loading={speedy:null,econt:null};
   const endpoints={speedy:SPEEDY_OFFICES_ENDPOINT,econt:ECONT_OFFICES_ENDPOINT};
   const normalizeCity=(value)=>normalize(value).replace(/^(?:гр\.|с\.)\s*/,"").replace(/\s+/g," ");
-  let settingOffice=false;
-
-  function closePanel(){
-    panel.hidden=true;
+  let settingOffice=false,closeTimer;
+  function finishPanelClose(){clearTimeout(closeTimer);panel.hidden=true;panel.inert=false;panel.classList.remove("office-closing")}
+  function closePanel(immediate=false){
+    clearTimeout(closeTimer);
     launcher.setAttribute("aria-expanded","false");
+    if(immediate||panel.hidden||matchMedia("(prefers-reduced-motion: reduce)").matches){finishPanelClose();return}
+    if(panel.contains(document.activeElement))launcher.focus({preventScroll:true});
+    panel.inert=true;panel.classList.add("office-closing");closeTimer=setTimeout(finishPanelClose,190);
+  }
+  function openPanel(){
+    clearTimeout(closeTimer);panel.classList.remove("office-closing");panel.inert=false;panel.hidden=false;launcher.setAttribute("aria-expanded","true");
   }
   function closeMap(){
     if(dialog.open && typeof dialog.close==="function")dialog.close();
@@ -136,7 +142,7 @@ export function initOfficePicker(form) {
   function refreshFields(){
     const toOffice=deliveryType.value==="office";
     clearOffice();
-    closePanel();
+    closePanel(true);
     closeMap();
     tools.hidden=!toOffice;
     locationLabel.hidden=toOffice;
@@ -242,9 +248,8 @@ export function initOfficePicker(form) {
     if(deliveryType.value!=="office")return;
     if(!courier.value){courier.focus();return;}
     if(!city.value.trim()){city.focus();city.reportValidity();return;}
-    if(!panel.hidden){closePanel();return;}
-    panel.hidden=false;
-    launcher.setAttribute("aria-expanded","true");
+    if(launcher.getAttribute("aria-expanded")==="true"){closePanel();return;}
+    openPanel();
     if(directory[courier.value])render();else load(courier.value);
     panel.scrollIntoView({block:"nearest",behavior:"smooth"});
   });
@@ -276,6 +281,7 @@ export function initOfficePicker(form) {
     selected.textContent="Избран офис: "+chosen.location;
     selected.hidden=false;
     settingOffice=false;
+    address.dispatchEvent(new Event("input",{bubbles:true}));
     closeMap();
     closePanel();
     launcher.focus({preventScroll:true});

@@ -8,14 +8,28 @@ export function gallery(images, name, escape, photo) {
   return '<div class="gift-gallery"><div class="gift-slides">'+slides+'</div>'+dots+thumbs+
     '<dialog class="gift-lightbox" aria-label="'+escape(name)+'"><button type="button" data-lightbox-close autofocus>Затвори ×</button><div class="gift-zoom-stage"><img alt="" draggable="false" /></div><div class="gift-zoom-controls"><button type="button" data-zoom="-1" aria-label="Намали снимката">−</button><button type="button" data-zoom="1" aria-label="Увеличи снимката">+</button></div></dialog></div>';
 }
-export function wireGallery(root) {
+export function wireGallery(root,initialIndex=0) {
   const track=root.querySelector(".gift-slides");
   if (!track) return;
   const dialog=root.querySelector("dialog"), buttons=[...root.querySelectorAll("[data-slide],[data-dot]")];
   const selected=()=>Math.round(track.scrollLeft / Math.max(1,track.clientWidth));
   const refresh=()=>buttons.forEach(b=>b.setAttribute("aria-pressed",String(Number(b.dataset.slide??b.dataset.dot)===selected())));
   track.addEventListener("scroll",refresh,{passive:true});
-  buttons.forEach(b=>b.addEventListener("click",()=>track.scrollTo({left:track.clientWidth*Number(b.dataset.slide??b.dataset.dot),behavior:"instant"})));
+  let navigationTimer;
+  const cancelNavigation=()=>clearTimeout(navigationTimer);
+  for(const name of ["pointerdown","touchstart","wheel"])track.addEventListener(name,cancelNavigation,{passive:true});
+  const goTo=(index,smooth=true)=>{
+    cancelNavigation();
+    const target=Math.max(0,Math.min(track.children.length-1,index))*track.clientWidth;
+    const start=track.scrollLeft;
+    const animate=smooth&&!matchMedia("(prefers-reduced-motion: reduce)").matches&&Math.abs(start-target)>1;
+    track.scrollTo({left:target,behavior:animate?"smooth":"instant"});
+    // A few browsers suspend native smooth scrolling; never leave the old slide selected.
+    if(animate)navigationTimer=setTimeout(()=>{if(track.isConnected&&Math.abs(track.scrollLeft-start)<1)track.scrollTo({left:target,behavior:"instant"});refresh()},180);
+    else refresh();
+  };
+  if(initialIndex>0)goTo(initialIndex,false);
+  buttons.forEach(b=>b.addEventListener("click",()=>goTo(Number(b.dataset.slide??b.dataset.dot))));
   const large=dialog.querySelector("img"),stage=dialog.querySelector(".gift-zoom-stage");
   let scale=1,x=0,y=0,previous=null;
   const points=new Map();
