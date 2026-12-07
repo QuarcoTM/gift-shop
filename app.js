@@ -351,7 +351,7 @@ function oneEdit(a,b){
 const searchCache=new WeakMap();
 function searchMatches(item,query,nameOnly=false){
  let indexed=searchCache.get(item);
- if(!indexed){const names=searchWords(item.name);const all=searchWords([item.name,item.description,item.contents,item.category?.name].join(" "));indexed={names,all};searchCache.set(item,indexed)}
+ if(!indexed){const names=searchWords(item.name);const contents=String(item.contents||"").replace(/(?:×|x)\s*\d+(?:[.,]\d+)?\b/giu,"");const all=searchWords([item.name,item.description,contents,item.category?.name].join(" "));indexed={names,all};searchCache.set(item,indexed)}
  const words=nameOnly?indexed.names:indexed.all;
  return searchWords(query).slice(0,12).every(term=>words.some(word=>{
   if(word.includes(term))return true;
