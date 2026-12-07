@@ -17,3 +17,14 @@ test("microinteractions respect reduced motion and do not hide initial content",
   assert.match(html,/app\.js\?[^"]+motion=20261205-1/);
  }
 });
+
+test("collection photos retain touch zoom without persistent card decoration",()=>{
+ const css=read("styles.css");
+ assert.match(css,/@media\(hover:none\) and \(prefers-reduced-motion:no-preference\)\s*\{[^]*?\.collection-card:active img,\.collection-card:hover img\{transform:scale\(1\.06\)/);
+ assert.match(css,/\.collection-card-large:active \.seasonal-photo,\.collection-card-large:hover \.seasonal-photo\{transform:scale\(1\.035\)/);
+ assert.match(css,/@media\(hover:none\)\s*\{[^}]*\{[^]*?\.collection-card:hover\{box-shadow:none\}/);
+ assert.doesNotMatch(css,/\.collection-card:hover img,\.collection-card-large:hover \.seasonal-photo\{transform:none\}/);
+ for(const path of ["index.html","collections/index.html","collections.html"]){
+  assert.match(read(path),/styles\.css\?[^"]+touchzoom=20261207-1/);
+ }
+});
