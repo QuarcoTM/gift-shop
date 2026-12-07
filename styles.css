@@ -1321,7 +1321,6 @@ body{line-height:1.5}
  .button-outline:hover:not(:active){background:transparent;color:var(--wine)}
  .product-cta:hover:not(:active){background:var(--green)}
  .collection-card:hover{box-shadow:none}
- .collection-card:hover img,.collection-card-large:hover .seasonal-photo{transform:none}
  .collection-card:hover .collection-title{text-decoration:none}
 }
 
@@ -1360,3 +1359,13 @@ body:has(.sticky-purchase:not([hidden])) .toast{bottom:calc(92px + env(safe-area
 .checkout-check .field-error{flex-basis:100%}
 .order-copy{background:none;border:0;color:var(--wine);font-size:20px;min-width:44px;min-height:44px;vertical-align:middle;cursor:pointer}
 @media(max-width:360px){.product-grid,.related-grid{gap:14px 8px}.product-row{gap:6px}.product-breadcrumb{font-size:12px}.toast{padding:10px 12px}}
+
+/* Restore the collection image zoom on touch, without restoring sticky shadows. */
+@media(hover:none) and (prefers-reduced-motion:no-preference){
+ .collection-card img,.collection-card-large .seasonal-photo{transition:transform .28s ease-out,filter .28s ease-out}
+ .collection-card:active img,.collection-card:hover img{transform:scale(1.06);filter:saturate(1)}
+ .collection-card-large:active .seasonal-photo,.collection-card-large:hover .seasonal-photo{transform:scale(1.035)}
+}
+@media(prefers-reduced-motion:reduce){
+ .collection-card:active img,.collection-card:hover img,.collection-card-large:active .seasonal-photo,.collection-card-large:hover .seasonal-photo{transform:none}
+}
