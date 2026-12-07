@@ -42,7 +42,9 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'if(!star(el("checkout-office-picker-label"))||!el("checkout-office-tools").getClientRects().length)throw Error("office picker mark");'+
     'f.elements.delivery_type.value="address";f.elements.delivery_type.dispatchEvent(new Event("change",{bubbles:true}));'+
     'var addr=el("checkout-location-label");if(addr.hidden||!f.elements.delivery_location.required||!addr.textContent.includes("Точен адрес")||!star(addr.querySelector(".required-caption")))throw Error("address mark");'+
-    'for(var key in data)f.elements[key].value=data[key];f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
+    'f.elements.customer_phone.value="123";f.elements.customer_phone.dispatchEvent(new Event("blur"));if(!f.elements.customer_phone.getAttribute("aria-invalid"))throw Error("phone validation");'+
+    'for(var key in data)f.elements[key].value=data[key];f.elements.customer_phone.dispatchEvent(new Event("input"));if(f.elements.customer_phone.getAttribute("aria-invalid"))throw Error("phone correction");f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
+    'el("checkout-back").click();button.click();if(f.elements.customer_name.value!==data.customer_name||f.elements.customer_phone.value!==data.customer_phone)throw Error("form retained");'+
     'f.elements.delivery_city.value="София";f.elements.delivery_city.dispatchEvent(new Event("input",{bubbles:true}));'+
     'document.getElementById("checkout-office-picker").click();'+
     'var panel=document.getElementById("checkout-office-panel");if(panel.hidden)throw Error("Econt dropdown not expanded");'+
@@ -62,7 +64,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
     'if(!el("checkout-success").hidden||!el("checkout-error").textContent.includes("Промокодът")||!el("checkout-review-total").textContent.includes("39,80"))throw Error("expired promo should require reconfirmation");'+
     'f.requestSubmit();f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});if(window.orderCalls!==1)throw Error("duplicate order request");'+
-    'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");'+
+    'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");if(!document.querySelector(".order-copy"))throw Error("missing copy control");'+
     'if(window.lastOrder?.p_customer_phone!=="0888777666")throw Error("phone normalized");if(!el("checkout-success-summary").textContent.includes("Тестов комплект")||!el("checkout-success").querySelector(".step-current").textContent.includes("Потвърждение"))throw Error("success summary or step");'+
     'document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:PASS";'+
     '}catch(e){document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:FAIL:"+e.message}},400)});</script>';

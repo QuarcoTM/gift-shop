@@ -36,7 +36,7 @@ async function checks(id){
    if(page==="product"){
      check(all(".gift-slide").length===2,"gallery");
      check($(".gift-slide img").getAttribute("decoding")==="async","async product image decoding");
-     check(all("[data-dot]").length===2,"gallery dots");
+     check(all("[data-dot]").length===2,"gallery dots");check($(".product-breadcrumb [aria-current=page]")?.textContent==="Комплект 1","product breadcrumbs");
      $("[data-slide='1']").click();for(let attempt=0;attempt<12&&$(".gift-slides").scrollLeft===0;attempt++)await new Promise(r=>setTimeout(r,40));check($(".gift-slides").scrollLeft>0,"swipe track");
      $("[data-enlarge='1']").click();check($("dialog.gift-lightbox").open,"zoom");$("[data-zoom='1']").click();check($(".gift-zoom-stage img").style.transform.includes("scale(1.5)"),"zoom controls");
      $(".gift-lightbox button").click();check(!$(".gift-lightbox").open,"close");
@@ -64,7 +64,7 @@ async function checks(id){
      check(document.documentElement.scrollWidth<=innerWidth+1,"catalog has no page overflow");
 check($("[data-social-links] a")?.textContent==="Facebook","social profiles visible");
      check($("[data-filter=extra-test]").textContent.includes("(1)"),"filter count");
-     const search=$("#catalog-search");search.value="Комп";search.dispatchEvent(new Event("input"));check(!$("#search-suggestions").hidden&&$("#search-suggestions").children.length===2&&!$("#search-suggestions img"),"text-only autocomplete");check($("[data-clear-filter=search]"),"search chip");check(!$("#catalog-search-clear").hidden,"clear search button");$("#catalog-search-clear").click();check(search.value===""&&$("#search-suggestions").hidden,"clear search chip");
+     const search=$("#catalog-search");search.value="Комп";search.dispatchEvent(new Event("input"));check(!$("#search-suggestions").hidden&&$("#search-suggestions").children.length===2&&!$("#search-suggestions img"),"text-only autocomplete");check($("[data-clear-filter=search]"),"search chip");check(!$("#catalog-search-clear").hidden,"clear search button");$("#catalog-search-clear").click();check(search.value===""&&$("#search-suggestions").hidden,"clear search chip");search.value="komplekt 1";search.dispatchEvent(new Event("input"));check(all(".product-card").length===1,"transliterated multiword search");search.value="комплек 1";search.dispatchEvent(new Event("input"));check(all(".product-card").length===1,"partial search");$("#catalog-search-clear").click();
      $("[data-filter=extra-test]").click();check(all(".product-card").length===1&&$("#product-grid").textContent.includes("Комплект 1")&&$("[data-clear-filter=category]"),"additional collection");$("[data-filter=all]").click();check(all(".product-card").length===2,"return to all");
      const sort=$(".sort-control select");check(sort,"price sort exists");sort.value="asc";sort.dispatchEvent(new Event("change",{bubbles:true}));const asc=all(".product-card").map(x=>x.querySelector(".price").textContent).join("|");sort.value="desc";sort.dispatchEvent(new Event("change",{bubbles:true}));check(asc!==all(".product-card").map(x=>x.querySelector(".price").textContent).join("|"),"price order");sort.value="";sort.dispatchEvent(new Event("change",{bubbles:true}));
      const select=$("#budget-filter");select.selectedIndex=1;select.dispatchEvent(new Event("change"));
@@ -110,7 +110,7 @@ check($("[data-social-links] a")?.textContent==="Facebook","social profiles visi
      check($(".cart-line-price").getBoundingClientRect().right<=$(".cart-page-line").getBoundingClientRect().right+1,"long product name and price fit");
      check(document.documentElement.scrollWidth<=innerWidth+1,"long cart name no page overflow");
      if(innerWidth<=767)for(const button of all(".qty-button")){check(button.getBoundingClientRect().width>=44 && button.getBoundingClientRect().height>=44,"mobile quantity target");}
-     check(document.documentElement.scrollWidth<=innerWidth+1,"cart has no page overflow");
+     check(document.documentElement.scrollWidth<=innerWidth+1,"cart has no page overflow");const row=$(".cart-page-line");row.querySelector("[data-qty='-1']").click();check(row.isConnected&&row.querySelector(".cart-quantity").textContent==="1","quantity updates existing row");row.querySelector("[data-remove]").click();check(!$("#cart-page-items .cart-page-line")&&$("#toast button"),"remove and undo action");$("#toast button").click();check($("#cart-page-items .cart-quantity").textContent==="1","undo restores quantity");
 
      check(!location.hash.includes("selection"),"clean cart address");
    } else {
@@ -153,7 +153,7 @@ test("mobile and desktop storefront with a private fixture catalog",async()=>{
  await new Promise((done,reject)=>{server.once("error",reject);server.listen(0,"127.0.0.1",done)});
  try{
   const base="http://127.0.0.1:"+server.address().port;
-  for(const [width,path] of [[390,"/"],[768,"/"],[1024,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[390,"/products/"],[768,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/products/?offline-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
+  for(const [width,path] of [[320,"/"],[390,"/"],[768,"/"],[1024,"/"],[1920,"/"],[390,"/?campaign=christmas"],[390,"/product/?id="+id],[1366,"/product/?id="+id],[390,"/product/?id="+id+"&recent-test=1"],[320,"/products/"],[390,"/products/"],[768,"/products/"],[1920,"/products/"],[1024,"/products/"],[1366,"/products/"],[390,"/products/?slow-test=1"],[390,"/products/?offline-test=1"],[390,"/product/?id="+id+"&sticky-test=1"],[1366,"/product/?id="+id+"&sticky-test=1"],[390,"/cart/#selection="+id+"%3A2"],[1366,"/bulk/"]]){
     const {stdout}=await run(browser,["--headless","--no-sandbox","--disable-dev-shm-usage","--disable-gpu","--window-size="+width+",900","--virtual-time-budget=2000","--dump-dom",base+path],{timeout:25000,maxBuffer:2e6});
     assert.equal(stdout.match(/<output id="result">([^<]*)</)?.[1],"CHECK_OK",path);
   }
