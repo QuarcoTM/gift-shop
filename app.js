@@ -727,15 +727,16 @@ async function checkoutStatusOnce() {
   checkoutAction();
 }
 function wireCheckoutValidation(form){
- const fields=[...form.elements].filter(el=>el.matches("input:not([type=hidden]),select,textarea")&&el.name&&el.name!=="company_website");
+ const fields=[...form.elements].filter(el=>el.matches("input,select,textarea")&&el.name&&el.name!=="company_website");
  const touched=new Set();
  const update=el=>{
    const wrapper=el.closest(".checkout-field,.checkout-check");
    if(!wrapper)return;
+   if(el.name==="customer_phone")el.setCustomValidity(!el.value.trim()||/^\+?[0-9]{8,15}$/.test(normalizePhone(el.value))?"":"Въведи валиден телефонен номер.");
    let hint=wrapper.querySelector(".field-error");
    const invalid=el.willValidate&&el.getClientRects().length&&!el.validity.valid;
    if(!hint&&invalid){hint=document.createElement("small");hint.className="field-error";hint.id="field-error-"+el.name;wrapper.append(hint)}
-   if(hint){hint.hidden=!invalid;hint.textContent=invalid?(el.validity.valueMissing?"Попълни задължителното поле.":el.validity.typeMismatch?"Въведи валиден имейл.":el.validity.tooShort?"Въведи поне "+el.minLength+" символа.":el.validity.tooLong?"Въведи до "+el.maxLength+" символа.":el.validationMessage):"";}
+   if(hint){hint.hidden=!invalid;hint.textContent=invalid?(el.validity.valueMissing?(el.type==="checkbox"?"Потвърди това условие.":"Попълни задължителното поле."):el.validity.typeMismatch?"Въведи валиден имейл.":el.validity.tooShort?"Въведи поне "+el.minLength+" символа.":el.validity.tooLong?"Въведи до "+el.maxLength+" символа.":el.validationMessage):"";}
    if(invalid){el.setAttribute("aria-invalid","true");const ids=new Set((el.getAttribute("aria-describedby")||"").split(/\s+/).filter(Boolean));if(hint)ids.add(hint.id);el.setAttribute("aria-describedby",[...ids].join(" "));}
    else el.removeAttribute("aria-invalid");
  };
