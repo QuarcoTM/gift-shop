@@ -207,7 +207,7 @@ async function finishMfa(form){
 const unavailableData=new Set();
 const dataLabels=["Категории","Продукти","Снимки","Поръчки","Артикули в поръчките","Посещения","Страници","Настройки","Компоненти","Рецепти","Запитвания","Промокодове","Продажби","Статистика на промокодове","Движения на склада","Имейли","Доставки","Разходи","Мониторинг","Технически грешки","Източници на посещения"];
 // Keep unrelated areas usable. Never show a financial or operational report with missing inputs.
-const viewDependencies={dashboard:[0,1,3,4,5,8,9,12,17],products:[0,1,2,8,9],categories:[0,1],orders:[0,1,3,4,8,9],analytics:[5,6,12,17,20],promos:[0,11,13],stock:[0,1,8,9,14,16],inquiries:[10],notices:[1,3,8,15,18,19],campaigns:[7],branding:[7],settings:[7,15]};
+const viewDependencies={dashboard:[0,1,3,4,5,8,9,12,17],products:[0,1,2,8,9],categories:[0,1],orders:[0,1,3,4,8,9],analytics:[5,6,12,17,20],promos:[0,3,11,13],stock:[0,1,8,9,14,16],inquiries:[10],notices:[1,3,8,15,18,19],campaigns:[7],branding:[7],settings:[7,15]};
 async function loadAll() {
   const requests = [
     "gift_categories?select=*&order=sort_order.asc,name.asc,id.asc",

@@ -1180,7 +1180,9 @@ function loadCatalog(){
   catalogLoading=loadCatalogOnce().finally(()=>{catalogLoading=null});return catalogLoading;
 }
 async function loadCatalogOnce() {
-  data.catalogState="loading";renderCatalog();renderCart();renderProduct();checkoutAction();
+  const hadCatalog=data.catalogState==="ready";
+  data.catalogState="loading";
+  if(!hadCatalog){renderCatalog();renderCart();renderProduct();}checkoutAction();
   if (!config.supabaseUrl || !config.supabasePublishableKey){data.catalogState="error";renderCatalog();renderCart();renderProduct();return;}
   try {
     const [categories, products, images, capacities, publication] = await Promise.all([
@@ -1241,15 +1243,12 @@ function refreshBrowserSelection(){
  if(allowsStorage("functional")){
   try{const raw=localStorage.getItem(FAVORITES_KEY);if(raw!==null){const value=JSON.parse(raw);if(Array.isArray(value))data.favorites=new Set(value.filter(id=>typeof id==="string"));}}catch{}
  }
- if(data.catalogState==="ready")syncCart();else updateCounters();
- renderCart();renderCatalog();updateProductFavorites();
+ // Revalidate against fresh server stock before trimming the newly read cart.
+ updateCounters();updateProductFavorites();
+ loadCatalog();if(page==="cart")checkoutStatus();
 }
 window.addEventListener("storage",event=>{if(event.key===CART_KEY||event.key===FAVORITES_KEY||event.key===null)refreshBrowserSelection()});
-window.addEventListener("pageshow",event=>{
- if(!event.persisted)return;
- refreshBrowserSelection();
- if(!checkoutBusy){loadCatalog();if(page==="cart")checkoutStatus();}
-});
+window.addEventListener("pageshow",event=>{if(event.persisted)refreshBrowserSelection()});
 window.addEventListener("online",()=>{
  if(data.catalogState==="error")loadCatalog();
  if(page==="cart"&&checkoutState==="unavailable"&&!checkoutBusy)checkoutStatus();
