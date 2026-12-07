@@ -62,7 +62,7 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});'+
     'if(!el("checkout-success").hidden||!el("checkout-error").textContent.includes("Промокодът")||!el("checkout-review-total").textContent.includes("39,80"))throw Error("expired promo should require reconfirmation");'+
     'f.requestSubmit();f.requestSubmit();await new Promise(function(r){setTimeout(r,300)});if(window.orderCalls!==1)throw Error("duplicate order request");'+
-    'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");'+
+    'if(document.getElementById("checkout-order-code").textContent!=="ZU-TEST-OK"||document.getElementById("checkout-success").hidden)throw Error("no success");if(!document.querySelector(".order-copy"))throw Error("missing copy control");'+
     'if(window.lastOrder?.p_customer_phone!=="0888777666")throw Error("phone normalized");if(!el("checkout-success-summary").textContent.includes("Тестов комплект")||!el("checkout-success").querySelector(".step-current").textContent.includes("Потвърждение"))throw Error("success summary or step");'+
     'document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:PASS";'+
     '}catch(e){document.getElementById("checkout-test-result").textContent="CHECKOUT_SMOKE:FAIL:"+e.message}},400)});</script>';
