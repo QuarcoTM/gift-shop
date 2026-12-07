@@ -46,11 +46,12 @@ test("checkout with a sample catalog works in mobile Chromium without submitting
     'for(var key in data)f.elements[key].value=data[key];f.elements.customer_phone.dispatchEvent(new Event("input"));if(f.elements.customer_phone.getAttribute("aria-invalid"))throw Error("phone correction");f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
     'el("checkout-back").click();button.click();if(f.elements.customer_name.value!==data.customer_name||f.elements.customer_phone.value!==data.customer_phone)throw Error("form retained");'+
     'f.elements.delivery_city.value="София";f.elements.delivery_city.dispatchEvent(new Event("input",{bubbles:true}));'+
+    'f.elements.shipping_ack.checked=true;f.elements.contact_ack.checked=true;f.requestSubmit();if(el("checkout-office-error").hidden||!el("checkout-office-picker").getAttribute("aria-invalid"))throw Error("inline missing office");'+
     'document.getElementById("checkout-office-picker").click();'+
     'var panel=document.getElementById("checkout-office-panel");if(panel.hidden)throw Error("Econt dropdown not expanded");'+
     'await new Promise(function(r){setTimeout(r,200)});'+
     'var opts=document.querySelectorAll("#checkout-office-options button");if(opts.length!==1)throw Error("Econt city filtering failed: "+opts.length);'+
-    'opts[0].click();if(!f.elements.delivery_location.value.includes("Еконт офис 1234")||f.elements.delivery_city.value!=="София")throw Error("Econt office not selected");'+
+    'opts[0].click();if(!f.elements.delivery_location.value.includes("Еконт офис 1234")||f.elements.delivery_city.value!=="София")throw Error("Econt office not selected");if(!el("checkout-office-error").hidden)throw Error("office error not cleared");await new Promise(function(r){setTimeout(r,240)});if(!panel.hidden)throw Error("office panel did not finish closing");'+
     'if(f.elements.delivery_location.type!=="hidden")throw Error("Econt manual field visible");'+
     'f.elements.courier.value="speedy";f.elements.courier.dispatchEvent(new Event("change",{bubbles:true}));'+
     'f.elements.delivery_city.value="Кюстендил";f.elements.delivery_city.dispatchEvent(new Event("input",{bubbles:true}));'+
