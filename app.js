@@ -148,14 +148,19 @@ function updateCounters() {
   for(const link of $$(".cart-trigger,.favorites-trigger,[data-open-cart]"))link.setAttribute("href",selectionDestination(link.getAttribute("href")));
 }
 function syncCart() {
+  const previous=data.cart.reduce((sum,entry)=>sum+entry.qty,0);
   data.cart = data.cart.filter((entry) => {
     const item = productById(entry.id);
     if (!item) return false;
     entry.qty = Math.min(entry.qty, item.stock_quantity);
     return entry.qty > 0;
   });
+  const removed=previous-data.cart.reduce((sum,entry)=>sum+entry.qty,0);
   save(CART_KEY, data.cart);
+  for(const id of data.favorites)if(!productById(id))data.favorites.delete(id);
+  save(FAVORITES_KEY,[...data.favorites]);
   updateCounters();
+  if(removed>0)notify("Наличностите се промениха. Количката е обновена; провери избраните подаръци.","warning");
 }
 // Transfer only product IDs and quantities during same-site navigation if storage is unavailable.
 // No cookie or persistent storage is created without the visitor's preference.
@@ -946,6 +951,7 @@ function setupCheckout() {
       if (/Цената|Наличност|продукти/i.test(String(error?.message))) loadCatalog().catch(()=>{});
     } finally {
       checkoutBusy=false;
+      if(selectionRefreshPending){if($("#checkout-success")?.hidden)refreshBrowserSelection();else selectionRefreshPending=false;}
       if (button) {button.disabled=false;button.textContent="Изпрати заявката";}
       checkoutAction();
     }
@@ -1174,7 +1180,9 @@ function loadCatalog(){
   catalogLoading=loadCatalogOnce().finally(()=>{catalogLoading=null});return catalogLoading;
 }
 async function loadCatalogOnce() {
-  data.catalogState="loading";renderCatalog();renderCart();renderProduct();checkoutAction();
+  const hadCatalog=data.catalogState==="ready";
+  data.catalogState="loading";
+  if(!hadCatalog){renderCatalog();renderCart();renderProduct();}checkoutAction();
   if (!config.supabaseUrl || !config.supabasePublishableKey){data.catalogState="error";renderCatalog();renderCart();renderProduct();return;}
   try {
     const [categories, products, images, capacities, publication] = await Promise.all([
@@ -1225,6 +1233,22 @@ async function loadCatalogOnce() {
   renderProduct();
   restoreCatalogPosition();
 }
+let selectionRefreshPending=false;
+function refreshBrowserSelection(){
+ if(checkoutBusy){selectionRefreshPending=true;return;}
+ selectionRefreshPending=false;
+ if(allowsStorage("necessary")){
+  try{const raw=localStorage.getItem(CART_KEY);if(raw!==null){const value=JSON.parse(raw);if(Array.isArray(value))data.cart=value.filter(e=>e&&typeof e.id==="string"&&Number.isInteger(e.qty)&&e.qty>0).slice(0,100);}}catch{}
+ }
+ if(allowsStorage("functional")){
+  try{const raw=localStorage.getItem(FAVORITES_KEY);if(raw!==null){const value=JSON.parse(raw);if(Array.isArray(value))data.favorites=new Set(value.filter(id=>typeof id==="string"));}}catch{}
+ }
+ // Revalidate against fresh server stock before trimming the newly read cart.
+ updateCounters();updateProductFavorites();
+ loadCatalog();if(page==="cart")checkoutStatus();
+}
+window.addEventListener("storage",event=>{if(event.key===CART_KEY||event.key===FAVORITES_KEY||event.key===null)refreshBrowserSelection()});
+window.addEventListener("pageshow",event=>{if(event.persisted)refreshBrowserSelection()});
 window.addEventListener("online",()=>{
  if(data.catalogState==="error")loadCatalog();
  if(page==="cart"&&checkoutState==="unavailable"&&!checkoutBusy)checkoutStatus();

@@ -204,6 +204,10 @@ async function finishMfa(form){
   try{await verifyTotp(form.dataset.id,String(new FormData(form).get("code")||"").trim());$("#editor-dialog").close();$("#editor-dialog").querySelector("form")?.remove();await reload();toast("Двуфакторната защита е активирана.");}
   catch(error){toast(readableError(error));}finally{wait(false)}
 }
+const unavailableData=new Set();
+const dataLabels=["Категории","Продукти","Снимки","Поръчки","Артикули в поръчките","Посещения","Страници","Настройки","Компоненти","Рецепти","Запитвания","Промокодове","Продажби","Статистика на промокодове","Движения на склада","Имейли","Доставки","Разходи","Мониторинг","Технически грешки","Източници на посещения"];
+// Keep unrelated areas usable. Never show a financial or operational report with missing inputs.
+const viewDependencies={dashboard:[0,1,3,4,5,8,9,12,17],products:[0,1,2,8,9],categories:[0,1],orders:[0,1,3,4,8,9],analytics:[5,6,12,17,20],promos:[0,3,11,13],stock:[0,1,8,9,14,16],inquiries:[10],notices:[1,3,8,15,18,19],campaigns:[7],branding:[7],settings:[7,15]};
 async function loadAll() {
   const requests = [
     "gift_categories?select=*&order=sort_order.asc,name.asc,id.asc",
@@ -217,7 +221,11 @@ async function loadAll() {
     "gift_components?select=*&order=name,id.asc","gift_recipes?select=*&order=product_id.asc,component_id.asc","gift_inquiries?select=*&order=created_at.desc,id.asc",
     "gift_promo_codes?select=id,code,percent_off,valid_until,is_active,valid_from,min_subtotal_eur,max_uses,amount_off_eur,category_id&order=code,id.asc", "gift_sales_daily?select=*&order=day.desc&limit=366", "gift_promo_stats?select=*&order=promo_code.asc", "gift_stock_movements?select=*&order=id.desc&limit=200", "gift_mail_status?select=*", "gift_supply_receipts?select=*&order=received_on.desc,id.asc&limit=200", "gift_expenses?select=*&order=spent_on.desc,id.asc", "gift_health_checks?select=*&order=id.desc&limit=30", "gift_client_errors?select=*&order=last_seen.desc&limit=60", "gift_source_analytics?select=*&order=day.desc,traffic_source.asc&day=gte."+dailyDates(30)[0]
   ];
-  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors, sourceStats] = await Promise.all(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
+  const results=await Promise.allSettled(requests.map(path=>/[?&]limit=/.test(path)?rest(path):pagedRows(rest,path)));
+  unavailableData.clear();
+  const values=results.map((result,index)=>{if(result.status==="fulfilled")return result.value||[];unavailableData.add(index);return [];});
+  const [categories, products, images, orders, orderItems, dailyStats, pageStats, shopSettings, components, recipes, inquiries, promos, salesDaily, promoStats, stockMovements, mailStatus, receipts, expenses, healthChecks, clientErrors, sourceStats]=values;
+  if(unavailableData.size===requests.length)throw Error("Данните не се заредиха. Опитай отново.");
   Object.assign(state,{components,recipes,inquiries,promos,salesDaily,promoStats,stockMovements,mailStatus,receipts,expenses,healthChecks,clientErrors,sourceStats,contactEmail:shopSettings?.[0]?.contact_email||""});
   state.socials=shopSettings?.[0]||{};
   state.categories = categories || [];
@@ -230,8 +238,8 @@ async function loadAll() {
   state.pageStats = pageStats || [];
   state.campaign = shopSettings?.[0]?.active_campaign || "christmas";
   state.checkoutEnabled = shopSettings?.[0]?.checkout_enabled===true;
-  $("#nav-product-count").textContent = number(products.length);
-  $("#nav-order-count").textContent = number(orders.filter((item) => item.status === "pending" || returnNeedsAction(item)).length);
+  $("#nav-product-count").textContent = unavailableData.has(1)?"—":number(products.length);
+  $("#nav-order-count").textContent = unavailableData.has(3)?"—":number(orders.filter((item) => item.status === "pending" || returnNeedsAction(item)).length);
 }
 async function reload() {
   wait(true);
@@ -659,8 +667,11 @@ const stockPanel=createStockPanel({state,esc,money,formInput,dialog,dialogAction
 function render() {
   $("#breadcrumb-current").textContent = pages[state.view];
   document.querySelectorAll("[data-view].nav-item").forEach((item) => item.classList.toggle("active", item.dataset.view === state.view));
-  const content = {notices:operations.notices,promos:promoView, stock:stockPanel.stock,inquiries:stockPanel.inquiries, dashboard, products, categories, orders, analytics, campaigns: campaignsView, branding, settings }[state.view]();
-  $("#workspace-content").innerHTML = content;
+  const missing=(viewDependencies[state.view]||[]).filter(index=>unavailableData.has(index));
+  const retry='<button type="button" class="secondary-button" data-action="refresh-orders">Опитай отново</button>';
+  const warning=unavailableData.size?'<section class="panel" role="status"><div class="panel-header"><div><h2>'+ (missing.length?'Данните не се заредиха':'Част от данните не се заредиха')+'</h2><p>'+esc((missing.length?missing:[...unavailableData]).map(index=>dataLabels[index]).join(", "))+'</p></div>'+retry+'</div></section>':"";
+  const content=missing.length?"":{notices:operations.notices,promos:promoView, stock:stockPanel.stock,inquiries:stockPanel.inquiries, dashboard, products, categories, orders, analytics, campaigns: campaignsView, branding, settings }[state.view]();
+  $("#workspace-content").innerHTML = warning+content;
 }
 function closeMenu() {
   $("#sidebar").classList.remove("mobile-open");

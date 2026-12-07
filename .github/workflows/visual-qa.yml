@@ -1,0 +1,46 @@
+name: Visual regression and Lighthouse
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  visual-performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v5
+        with:
+          node-version: '24'
+      - name: Compare screenshots against previous revision
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          python3 -m venv /tmp/gift-qa-venv
+          /tmp/gift-qa-venv/bin/pip install Pillow==11.3.0
+          /tmp/gift-qa-venv/bin/python scripts/visual-qa.py
+      - name: Lighthouse mobile and desktop
+        run: |
+          mkdir -p qa-report
+          python3 -m http.server 8766 --bind 127.0.0.1 > /tmp/gift-qa-server.log 2>&1 &
+          server=$!
+          trap 'kill "$server" 2>/dev/null || true' EXIT
+          for i in {1..20}; do curl -fsS http://127.0.0.1:8766/ >/dev/null && break; sleep 1; done
+          export CHROME_PATH="$(command -v google-chrome || command -v chromium)"
+          npm exec --yes --package=lighthouse@13.4.1 -- lighthouse http://127.0.0.1:8766/ --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path=qa-report/lighthouse-mobile.json --quiet
+          npm exec --yes --package=lighthouse@13.4.1 -- lighthouse http://127.0.0.1:8766/ --preset=desktop --only-categories=performance,accessibility,best-practices,seo --chrome-flags="--headless --no-sandbox" --output=json --output-path=qa-report/lighthouse-desktop.json --quiet
+          node --input-type=module -e 'import fs from "node:fs"; for(const mode of ["mobile","desktop"]){const r=JSON.parse(fs.readFileSync("qa-report/lighthouse-"+mode+".json")); if(r.runtimeError)throw Error(r.runtimeError.message); console.log(mode,JSON.stringify(Object.fromEntries(Object.entries(r.categories).map(([k,v])=>[k,Math.round(v.score*100)]))));}'
+      - name: Upload visual and performance reports
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: storefront-qa-report
+          path: qa-report/
+          if-no-files-found: warn
+          retention-days: 14

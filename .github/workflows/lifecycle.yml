@@ -2,9 +2,9 @@ name: Validate full order lifecycle
 on:
   push:
     branches: [main]
-    paths: ['tests/db/**', '.github/workflows/lifecycle.yml']
+    paths: ['tests/db/**', 'sql/**', 'supabase/migrations/**', 'supabase/functions/**', '.github/workflows/lifecycle.yml']
   pull_request:
-    paths: ['tests/db/**', '.github/workflows/lifecycle.yml']
+    paths: ['tests/db/**', 'sql/**', 'supabase/migrations/**', 'supabase/functions/**', '.github/workflows/lifecycle.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -32,7 +32,7 @@ jobs:
       PGPASSWORD: local_test_only
       PGDATABASE: lifecycle
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Load schema-only test fixture
         run: psql -v ON_ERROR_STOP=1 -f tests/db/lifecycle-schema.sql
       - name: Execute stock, order, cancellation and return scenario
