@@ -22,7 +22,7 @@
   
 
   <script>/* Preload only the selected first-paint campaign photo. */(function(){try{var key=document.documentElement.dataset.campaign;var valid=/^(christmas|new_year|easter|valentine|womens_day|martenitsa|everyday)$/;if(!valid.test(key))return;var link=document.createElement("link");link.rel="preload";link.as="image";link.href="./assets/images/"+key+(key==="new_year"?".avif":".webp")+"?v=20261204-photos2";link.setAttribute("fetchpriority","high");document.head.appendChild(link)}catch(e){}})();</script>
-  <link rel="stylesheet" href="./styles.css?v=20261119-store&amp;r=mobile-heart&amp;biz=20261129&amp;scroll=20261130-2&amp;audit=20261130&amp;ops=20261130-3&amp;source=20261130&amp;polish=20261130-2&amp;photos=20261204-photos2&amp;contrast=20261205-1&amp;motion=20261205-1&amp;menu=20261205-2&amp;design=20261205-1&amp;perf=20261205-1&amp;purchase=20261205-1&amp;ux=20261205-1&amp;detail=20261205-1&amp;reliable=20261205-1&amp;efficiency=20261205-1&amp;finish=20261207-1&amp;touchzoom=20261207-1&amp;regression=20261207-1" />
+  <link rel="stylesheet" href="./styles.css?v=20261119-store&amp;r=mobile-heart&amp;biz=20261129&amp;scroll=20261130-2&amp;audit=20261130&amp;ops=20261130-3&amp;source=20261130&amp;polish=20261130-2&amp;photos=20261204-photos2&amp;contrast=20261205-1&amp;motion=20261205-1&amp;menu=20261205-2&amp;design=20261205-1&amp;perf=20261205-1&amp;purchase=20261205-1&amp;ux=20261205-1&amp;detail=20261205-1&amp;reliable=20261205-1&amp;efficiency=20261205-1&amp;finish=20261207-1&amp;touchzoom=20261207-1&amp;regression=20261207-1&amp;snow=20261209" />
   <script src="./refresh.js"></script>
   <script type="module" src="./app.js?v=20261119-store&amp;r=live-campaign&amp;biz=20261129&amp;fix=20261130&amp;scroll=20261130-2&amp;audit=20261130&amp;ops=20261130-3&amp;source=20261130&amp;polish=20261130-2&amp;photos=20261204-photos2&amp;motion=20261205-1&amp;menu=20261205-2&amp;perf=20261205-1&amp;purchase=20261205-1&amp;ux=20261205-1&amp;copy=20261205-1&amp;reliable=20261205-1&amp;efficiency=20261205-1&amp;finish=20261207-1&amp;regression=20261207-1&amp;qa=20261207-1"></script>
 </head>
@@ -117,5 +117,44 @@
 
   
   <div class="toast" id="toast" role="status" aria-live="polite"></div>
+<script>
+/* Decorative winter snowfall: home only, no network or per-frame JavaScript. */
+(function(){
+  var root=document.documentElement;
+  var reduced=window.matchMedia("(prefers-reduced-motion: reduce)");
+  var mobile=window.matchMedia("(max-width: 767px)");
+  var layer=null;
+  function sync(){
+    var winter=root.dataset.campaign==="christmas"||root.dataset.campaign==="new_year";
+    if(!winter||reduced.matches){if(layer){layer.remove();layer=null;}return;}
+    if(document.hidden||root.classList.contains("overlay-scroll-locked")){
+      if(layer)layer.hidden=true;
+      return;
+    }
+    var count=mobile.matches?15:30;
+    if(!layer){
+      layer=document.createElement("div");layer.className="winter-snow";layer.setAttribute("aria-hidden","true");document.body.appendChild(layer);
+    }
+    if(layer.childElementCount!==count){
+      var flakes=document.createDocumentFragment();
+      for(var i=0;i<count;i++){
+        var flake=document.createElement("span");
+        flake.style.cssText="--snow-x:"+((i*37+7)%100)+"%;--snow-size:"+(2+(i*7%5)*0.7)+"px;--snow-duration:"+(9+(i*13%9))+"s;--snow-delay:-"+(i*1.73%16).toFixed(2)+"s;--snow-drift:"+((i*29%75)-37)+"px;--snow-opacity:"+(0.35+(i*3%5)*0.1);
+        flakes.appendChild(flake);
+      }
+      layer.replaceChildren(flakes);
+    }
+    if(layer.hidden)layer.hidden=false;
+  }
+  function start(){
+    new MutationObserver(sync).observe(root,{attributes:true,attributeFilter:["data-campaign","class"]});
+    document.addEventListener("visibilitychange",sync);
+    [reduced,mobile].forEach(function(query){if(query.addEventListener)query.addEventListener("change",sync);else query.addListener(sync);});
+    sync();
+  }
+  // Start after the initial page paint, never delay the campaign or catalogue.
+  if(document.readyState==="complete")start();else window.addEventListener("load",start,{once:true});
+})();
+</script>
 </body>
 </html>
