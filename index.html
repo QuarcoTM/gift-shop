@@ -29,8 +29,8 @@
 /* Seasonal snow: compositor-friendly transforms, no interaction or layout impact. */
 .winter-snow{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none;contain:strict;user-select:none;}
 .winter-snow[hidden],html.overlay-scroll-locked .winter-snow{display:none!important}
-.winter-snow span{position:absolute;top:-8px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(104,86,69,.48),0 1px 2px rgba(75,58,43,.18);opacity:var(--snow-opacity);animation:winter-fall var(--snow-duration) linear var(--snow-delay) infinite;pointer-events:none}
-@keyframes winter-fall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--snow-drift),calc(100vh + 16px),0)}}
+.winter-snow span{position:absolute;top:-24px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);background:transparent url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2024%2024%22%3E%3Cg%20fill%3D%22none%22%20stroke-linecap%3D%22round%22%20stroke-linejoin%3D%22round%22%3E%3Cpath%20d%3D%22M12%2012L12%202%20M8.8%204.2L12%207L15.2%204.2%20M12%2012L20.66%207%20M17.15%205.33L16.33%209.5L20.35%2010.87%20M12%2012L20.66%2017%20M20.35%2013.13L16.33%2014.5L17.15%2018.67%20M12%2012L12%2022%20M15.2%2019.8L12%2017L8.8%2019.8%20M12%2012L3.34%2017%20M6.85%2018.67L7.67%2014.5L3.65%2013.13%20M12%2012L3.34%207%20M3.65%2010.87L7.67%209.5L6.85%205.33%22%20stroke%3D%22%23716458%22%20stroke-opacity%3D%22.85%22%20stroke-width%3D%222.9%22%2F%3E%3Cpath%20d%3D%22M12%2012L12%202%20M8.8%204.2L12%207L15.2%204.2%20M12%2012L20.66%207%20M17.15%205.33L16.33%209.5L20.35%2010.87%20M12%2012L20.66%2017%20M20.35%2013.13L16.33%2014.5L17.15%2018.67%20M12%2012L12%2022%20M15.2%2019.8L12%2017L8.8%2019.8%20M12%2012L3.34%2017%20M6.85%2018.67L7.67%2014.5L3.65%2013.13%20M12%2012L3.34%207%20M3.65%2010.87L7.67%209.5L6.85%205.33%22%20stroke%3D%22%23fff%22%20stroke-width%3D%221.55%22%2F%3E%3C%2Fg%3E%3C%2Fsvg%3E") center/contain no-repeat;opacity:var(--snow-opacity);animation:winter-fall var(--snow-duration) linear var(--snow-delay) infinite;pointer-events:none}
+@keyframes winter-fall{from{transform:translate3d(0,0,0) rotate(var(--snow-angle))}to{transform:translate3d(var(--snow-drift),calc(100vh + 48px),0) rotate(calc(var(--snow-angle) + 110deg))}}
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none!important}}
 </style>
 </head>
@@ -147,7 +147,7 @@
       var flakes=document.createDocumentFragment();
       for(var i=0;i<count;i++){
         var flake=document.createElement("span");
-        flake.style.cssText="--snow-x:"+((i*37+7)%100)+"%;--snow-size:"+(3+(i*7%5))+"px;--snow-duration:"+(9+(i*13%9))+"s;--snow-delay:-"+(i*1.73%16).toFixed(2)+"s;--snow-drift:"+((i*29%75)-37)+"px;--snow-opacity:"+(0.72+(i*3%5)*0.06).toFixed(2);
+        flake.style.cssText="--snow-x:"+((i*37+7)%100)+"%;--snow-size:"+(12+(i*7%5)*2.5)+"px;--snow-angle:"+((i*47)%360)+"deg;--snow-duration:"+(9+(i*13%9))+"s;--snow-delay:-"+(i*1.73%16).toFixed(2)+"s;--snow-drift:"+((i*29%75)-37)+"px;--snow-opacity:"+(0.84+(i*3%5)*0.04).toFixed(2);
         flakes.appendChild(flake);
       }
       layer.replaceChildren(flakes);
