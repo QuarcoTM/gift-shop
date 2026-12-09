@@ -29,7 +29,7 @@
 /* Seasonal snow: compositor-friendly transforms, no interaction or layout impact. */
 .winter-snow{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none;contain:strict;user-select:none;}
 .winter-snow[hidden],html.overlay-scroll-locked .winter-snow{display:none!important}
-.winter-snow span{position:absolute;top:-8px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:#fff;box-shadow:0 0 1px #685d4b80;opacity:var(--snow-opacity);animation:winter-fall var(--snow-duration) linear var(--snow-delay) infinite;pointer-events:none}
+.winter-snow span{position:absolute;top:-8px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:#fff;box-shadow:0 0 0 1px rgba(104,86,69,.48),0 1px 2px rgba(75,58,43,.18);opacity:var(--snow-opacity);animation:winter-fall var(--snow-duration) linear var(--snow-delay) infinite;pointer-events:none}
 @keyframes winter-fall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--snow-drift),calc(100vh + 16px),0)}}
 @media(prefers-reduced-motion:reduce){.winter-snow{display:none!important}}
 </style>
@@ -139,7 +139,7 @@
       if(layer)layer.hidden=true;
       return;
     }
-    var count=mobile.matches?15:30;
+    var count=mobile.matches?20:36;
     if(!layer){
       layer=document.createElement("div");layer.className="winter-snow";layer.setAttribute("aria-hidden","true");document.body.appendChild(layer);
     }
@@ -147,7 +147,7 @@
       var flakes=document.createDocumentFragment();
       for(var i=0;i<count;i++){
         var flake=document.createElement("span");
-        flake.style.cssText="--snow-x:"+((i*37+7)%100)+"%;--snow-size:"+(2+(i*7%5)*0.7)+"px;--snow-duration:"+(9+(i*13%9))+"s;--snow-delay:-"+(i*1.73%16).toFixed(2)+"s;--snow-drift:"+((i*29%75)-37)+"px;--snow-opacity:"+(0.35+(i*3%5)*0.1);
+        flake.style.cssText="--snow-x:"+((i*37+7)%100)+"%;--snow-size:"+(3+(i*7%5))+"px;--snow-duration:"+(9+(i*13%9))+"s;--snow-delay:-"+(i*1.73%16).toFixed(2)+"s;--snow-drift:"+((i*29%75)-37)+"px;--snow-opacity:"+(0.72+(i*3%5)*0.06).toFixed(2);
         flakes.appendChild(flake);
       }
       layer.replaceChildren(flakes);
