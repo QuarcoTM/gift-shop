@@ -7,7 +7,7 @@ import {execFile} from "node:child_process";
 import {promisify} from "node:util";
 const run=promisify(execFile);
 test("winter snow stays home-only, switches themes, respects motion and menu lock",async()=>{
- const home=readFileSync("index.html","utf8"),css=readFileSync("styles.css","utf8");
+ const home=readFileSync("index.html","utf8"),css=readFileSync("styles.css","utf8")+(home.match(/<style id="winter-snow-style">([\s\S]*?)<\/style>/)?.[1]||"");
  const script=home.match(/<script>\s*\/\* Decorative winter snowfall:[\s\S]*?<\/script>/)?.[0];assert.ok(script);
  for(const path of ["products/index.html","cart/index.html","product/index.html","admin/index.html"])assert.doesNotMatch(readFileSync(path,"utf8"),/Decorative winter snowfall/);
  const browser=["/usr/bin/google-chrome","/usr/bin/google-chrome-stable","/usr/bin/chromium"].find(existsSync);assert.ok(browser);

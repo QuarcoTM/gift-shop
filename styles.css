@@ -1392,10 +1392,3 @@ body:has(.sticky-purchase:not([hidden])) .toast{bottom:calc(92px + env(safe-area
  .checkout-office-panel.office-closing:not([hidden]){animation:office-panel-close .18s ease-in both}
  @keyframes office-panel-close{from{opacity:1;clip-path:inset(0 0 0 0)}to{opacity:0;clip-path:inset(0 0 100% 0)}}
 }
-
-/* Seasonal snow: compositor-friendly transforms, no interaction or layout impact. */
-.winter-snow{position:fixed;inset:0;z-index:6;overflow:hidden;pointer-events:none;contain:strict;user-select:none;}
-.winter-snow[hidden],html.overlay-scroll-locked .winter-snow{display:none!important}
-.winter-snow span{position:absolute;top:-8px;left:var(--snow-x);width:var(--snow-size);height:var(--snow-size);border-radius:50%;background:#fff;box-shadow:0 0 1px #685d4b80;opacity:var(--snow-opacity);animation:winter-fall var(--snow-duration) linear var(--snow-delay) infinite;pointer-events:none}
-@keyframes winter-fall{from{transform:translate3d(0,0,0)}to{transform:translate3d(var(--snow-drift),calc(100vh + 16px),0)}}
-@media(prefers-reduced-motion:reduce){.winter-snow{display:none!important}}
